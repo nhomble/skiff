@@ -27,4 +27,4 @@ The font is [B612](https://github.com/polarsys/b612), under the
 
 ## Kubernetes schema
 
-Update the built-in schema with `make schema K8S_VERSION=v1.38.0`.
+Update the built-in schema with `make schema K8S_VERSION=<version>`.
