@@ -1,4 +1,8 @@
-# Tutorial: your first plan
+---
+type: tutorial
+---
+
+# Make your first plan
 
 You need Git, Go and `make`. This takes about five minutes.
 
@@ -43,4 +47,4 @@ Open `plan.html` in a browser:
 
 ## Next
 
-Use it on your own manifests, or [add it to CI](how-to.md#add-a-report-to-ci).
+Use it on your own manifests, or [add it to CI](ci-report.md).
