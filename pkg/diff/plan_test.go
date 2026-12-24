@@ -49,7 +49,7 @@ func TestGolden(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			res, err := GenerateTerraformStyle(load("before.yaml"), load("after.yaml"), tc)
+			res, err := Compare(load("before.yaml"), load("after.yaml"), tc)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -176,7 +176,7 @@ func TestPlanUpdate(t *testing.T) {
 
 func TestSecretErrorsAreRedacted(t *testing.T) {
 	const head = "apiVersion: v1\nkind: Secret\nmetadata: {name: s}\n"
-	_, err := GenerateTerraformStyle(parse(t, head), parse(t, head+"stringData: {p: 12345678}\n"), testTC(t))
+	_, err := Compare(parse(t, head), parse(t, head+"stringData: {p: 12345678}\n"), testTC(t))
 	if err == nil {
 		t.Fatal("expected an error")
 	}
