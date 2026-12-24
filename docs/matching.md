@@ -19,5 +19,5 @@ have a number and protocol. The Kubernetes schema says which. skiff uses it the
 same way server-side apply does, so adding a sidecar shows only the sidecar.
 
 Other lists, such as `args`, have no such field. Any change shows the whole list.
-Lists in custom resources work this way too, unless you
-[pass a schema](custom-resources.md).
+Lists in custom resources work this way too, unless the CRD declares a key and you
+[pass its schema](custom-resources.md).
