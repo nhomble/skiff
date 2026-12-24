@@ -60,9 +60,9 @@ jobs:
           chmod +x ./skiff
           for example in examples/*/run.sh; do echo "== $example"; "$example"; done
 
-      - name: Upload sample report
-        uses: actions/upload-artifact@v7
+      - name: Upload sample report with the action
+        uses: ./
         with:
-          path: skiff-report.html
-          archive: false # a single HTML file, not a zip
-          if-no-files-found: error
+          before: examples/html-report/before.yaml
+          after: examples/html-report/after.yaml
+          report: skiff-report.html

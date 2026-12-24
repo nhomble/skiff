@@ -39,15 +39,26 @@ skiff -o html before.yaml after.yaml > plan.html
 ```
 
 `plan.html` is a single file with everything inline. It makes no network
-requests, so it can be opened from disk or attached to a CI run:
+requests, so it can be opened from disk or attached to a CI run.
+
+#### GitHub Action
+
+Writes the report and uploads it as an artifact:
 
 ```yaml
-- run: skiff -o html before.yaml after.yaml > plan.html
-- uses: actions/upload-artifact@v7
+- uses: nhomble/skiff@main # or a release tag or commit
   with:
-    path: plan.html
-    archive: false # upload the HTML itself instead of a zip
+    before: before.yaml # a file or a directory
+    after: after.yaml
 ```
+
+Optional inputs are `schema`, and `report` for the file name (default
+`plan.html`). Use a different `report` for each plan in a workflow run. The
+outputs are `report`, the file path, and `artifact-url`.
+
+The action builds skiff, so the runner needs Go, which GitHub-hosted runners
+have. Anyone who can read the repository can download the artifact: see
+[Sensitive values](#sensitive-values).
 
 It follows the system light or dark mode, with a switch in the header. To change
 colors or fonts, edit `pkg/report/theme.css`. The embedded font is
