@@ -53,7 +53,7 @@ func ParseYAMLStreamDuplicates(reader io.Reader) (map[string]map[string]interfac
 			}
 			key, err := GenerateObjectKey(item)
 			if err != nil {
-				return nil, nil, fmt.Errorf("failed to generate object key: %w", err)
+				return nil, nil, fmt.Errorf("not a Kubernetes object: %w", err)
 			}
 			if _, seen := objects[key]; seen {
 				duplicates = append(duplicates, key)

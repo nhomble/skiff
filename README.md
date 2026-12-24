@@ -17,6 +17,21 @@ docker run --rm -v $(pwd):/app -w /app skiff:latest test/test-cases/before.yaml 
 Inputs can be multi-document YAML, JSON, or a `kind: List` as written by
 `kubectl get -o yaml`.
 
+### Directories
+
+```sh
+skiff before/ after/
+```
+
+Either side can be a directory. skiff reads every `.yaml`, `.yml` and `.json`
+file in it, including subdirectories. Hidden files are skipped, and symlinked
+subdirectories are not followed. Objects are matched by apiVersion, kind,
+namespace and name, so moving one to another file is not a change.
+
+skiff compares plain Kubernetes objects only. It does not render Helm charts or
+Kustomize overlays: render them first and compare the output. Any other YAML or
+JSON file in the directory, such as `values.yaml`, is an error.
+
 ### HTML report
 
 ```sh

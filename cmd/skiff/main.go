@@ -15,7 +15,7 @@ func main() {
 	schemaPath := flag.String("schema", "", "OpenAPI v2 schema JSON `FILE`, e.g. from kubectl get --raw /openapi/v2 (default: embedded Kubernetes v1.38.0)")
 	output := flag.String("o", "json", "output `FORMAT`: json, or html for a self-contained report")
 	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, "Usage: %s [-o json|html] [--schema FILE] <before.yaml> <after.yaml>\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "Usage: %s [-o json|html] [--schema FILE] <before> <after>\n\n<before> and <after> are manifest files, or directories of them.\n\n", os.Args[0])
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -37,45 +37,24 @@ func main() {
 		os.Exit(1)
 	}
 
-	beforeFile, err := os.Open(beforePath)
+	beforeObjects, beforeWarnings, err := k8s.Load(beforePath)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error opening %s: %v\n", beforePath, err)
-		os.Exit(1)
-	}
-	defer beforeFile.Close() // nolint:errcheck
-
-	afterFile, err := os.Open(afterPath)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error opening %s: %v\n", afterPath, err)
-		os.Exit(1)
-	}
-	defer afterFile.Close() // nolint:errcheck
-
-	beforeObjects, beforeDuplicates, err := k8s.ParseYAMLStreamDuplicates(beforeFile)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error parsing %s: %v\n", beforePath, err)
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}
 
-	afterObjects, afterDuplicates, err := k8s.ParseYAMLStreamDuplicates(afterFile)
+	afterObjects, afterWarnings, err := k8s.Load(afterPath)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error parsing %s: %v\n", afterPath, err)
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}
 
 	if *output == "html" {
-		var warnings []string
-		for _, key := range beforeDuplicates {
-			warnings = append(warnings, fmt.Sprintf("%s defines %s more than once. The last one is used.", beforePath, key))
-		}
-		for _, key := range afterDuplicates {
-			warnings = append(warnings, fmt.Sprintf("%s defines %s more than once. The last one is used.", afterPath, key))
-		}
 		if err := report.Write(os.Stdout, report.Input{
 			BeforeName: beforePath,
 			AfterName:  afterPath,
 			Resources:  diff.Plan(beforeObjects, afterObjects, tc),
-			Warnings:   warnings,
+			Warnings:   append(beforeWarnings, afterWarnings...),
 		}); err != nil {
 			fmt.Fprintf(os.Stderr, "Error writing report: %v\n", err)
 			os.Exit(1)
