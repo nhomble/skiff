@@ -37,13 +37,14 @@ jobs:
         go-version-file: go.mod
 
     - name: Build
-      run: make build GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }}
+      run: make build GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} OUTPUT=skiff-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.goos == 'windows' && '.exe' || '' }}
 
     - name: Upload artifact
       uses: actions/upload-artifact@v4
       with:
         name: skiff-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.goos == 'windows' && '.exe' || '' }}
         path: skiff-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.goos == 'windows' && '.exe' || '' }}
+        if-no-files-found: error
 
   release:
     needs: build
@@ -60,6 +61,7 @@ jobs:
       uses: softprops/action-gh-release@v1
       with:
         files: artifacts/*/*
+        fail_on_unmatched_files: true
         generate_release_notes: true
 
   docker:

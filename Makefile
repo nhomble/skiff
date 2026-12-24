@@ -11,9 +11,10 @@ else
     OUTPUT = $(PROG)-$(GOOS)-$(GOARCH)
 endif
 
-# Use simple name for native build
-ifeq ($(GOOS),$(shell go env GOOS))
-ifeq ($(GOARCH),$(shell go env GOARCH))
+# Use simple name for native build. GOHOSTOS, not GOOS: make 4.4 and later pass
+# GOOS=... from the command line on to $(shell).
+ifeq ($(GOOS),$(shell go env GOHOSTOS))
+ifeq ($(GOARCH),$(shell go env GOHOSTARCH))
     OUTPUT = $(PROG)
 endif
 endif
