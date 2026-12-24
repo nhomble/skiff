@@ -8,17 +8,23 @@ import (
 
 	"skiff/pkg/diff"
 	"skiff/pkg/k8s"
+	"skiff/pkg/report"
 )
 
 func main() {
 	schemaPath := flag.String("schema", "", "OpenAPI v2 schema JSON `FILE`, e.g. from kubectl get --raw /openapi/v2 (default: embedded Kubernetes v1.38.0)")
+	output := flag.String("o", "json", "output `FORMAT`: json, or html for a self-contained report")
 	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, "Usage: %s [--schema FILE] <before.yaml> <after.yaml>\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "Usage: %s [-o json|html] [--schema FILE] <before.yaml> <after.yaml>\n", os.Args[0])
 		flag.PrintDefaults()
 	}
 	flag.Parse()
 	if flag.NArg() != 2 {
 		flag.Usage()
+		os.Exit(1)
+	}
+	if *output != "json" && *output != "html" {
+		fmt.Fprintf(os.Stderr, "Error: unknown output format %q (want json or html)\n", *output)
 		os.Exit(1)
 	}
 
@@ -45,16 +51,36 @@ func main() {
 	}
 	defer afterFile.Close() // nolint:errcheck
 
-	beforeObjects, err := k8s.ParseYAMLStream(beforeFile)
+	beforeObjects, beforeDuplicates, err := k8s.ParseYAMLStreamDuplicates(beforeFile)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error parsing %s: %v\n", beforePath, err)
 		os.Exit(1)
 	}
 
-	afterObjects, err := k8s.ParseYAMLStream(afterFile)
+	afterObjects, afterDuplicates, err := k8s.ParseYAMLStreamDuplicates(afterFile)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error parsing %s: %v\n", afterPath, err)
 		os.Exit(1)
+	}
+
+	if *output == "html" {
+		var warnings []string
+		for _, key := range beforeDuplicates {
+			warnings = append(warnings, fmt.Sprintf("%s defines %s more than once. The last one is used.", beforePath, key))
+		}
+		for _, key := range afterDuplicates {
+			warnings = append(warnings, fmt.Sprintf("%s defines %s more than once. The last one is used.", afterPath, key))
+		}
+		if err := report.Write(os.Stdout, report.Input{
+			BeforeName: beforePath,
+			AfterName:  afterPath,
+			Resources:  diff.Plan(beforeObjects, afterObjects, tc),
+			Warnings:   warnings,
+		}); err != nil {
+			fmt.Fprintf(os.Stderr, "Error writing report: %v\n", err)
+			os.Exit(1)
+		}
+		return
 	}
 
 	result, err := diff.GenerateTerraformStyle(beforeObjects, afterObjects, tc)

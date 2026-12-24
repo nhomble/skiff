@@ -14,6 +14,48 @@ or with image
 docker run --rm -v $(pwd):/app -w /app skiff:latest test/test-cases/before.yaml test/test-cases/after.yaml
 ```
 
+Inputs can be multi-document YAML, JSON, or a `kind: List` as written by
+`kubectl get -o yaml`.
+
+### HTML report
+
+```sh
+skiff -o html before.yaml after.yaml > plan.html
+```
+
+`plan.html` is a single file with everything inline. It makes no network
+requests, so it can be opened from disk or attached to a CI run:
+
+```yaml
+- run: skiff -o html before.yaml after.yaml > plan.html
+- uses: actions/upload-artifact@v7
+  with:
+    path: plan.html
+    archive: false # upload the HTML itself instead of a zip
+```
+
+The report is made for reading, so it differs from the JSON output:
+
+- Reordered lists are shown, because order can matter (e.g. `initContainers`).
+- Server-written fields (`status`, `metadata.managedFields`, `resourceVersion`,
+  `uid`, `generation`, `creationTimestamp`, last-applied and revision
+  annotations) are hidden and not counted until you turn them on.
+- A port without a `protocol` equals the same port with `protocol: TCP`.
+- An object that does not match the schema is compared without it and marked
+  with a warning. The JSON output stops with an error instead.
+
+#### Sensitive values
+
+In the report, values in a `v1/Secret` are replaced with `(sensitive value)`;
+only `type`, `immutable` and metadata other than annotations are shown. Data
+keys and annotation names stay visible.
+
+**Not masked:**
+
+- The JSON output, which contains Secret values in full.
+- Secrets stored anywhere else, such as literal `env` values, ConfigMaps,
+  container `args` and custom resources.
+
 ### Schema
 
 Diffs are schema-aware: skiff uses the Kubernetes OpenAPI schema (embedded,

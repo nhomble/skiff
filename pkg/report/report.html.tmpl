@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src '{{.CSSHash}}'; script-src '{{.JSHash}}'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>skiff plan: {{.BeforeName}} → {{.AfterName}}</title>
+<style>{{.CSS}}</style>
+</head>
+<body>
+<header>
+  {{- if or .Add .Change .Destroy}}
+  <h1 id="summary">Plan:
+    <span class="create"><b>{{.Add}}</b> to add</span>,
+    <span class="update"><b id="change-count" data-base="{{.Change}}" data-server="{{.ServerOnly}}">{{.Change}}</b> to change</span>,
+    <span class="delete"><b>{{.Destroy}}</b> to destroy</span></h1>
+  {{- else}}
+  <h1 id="summary">No changes</h1>
+  {{- end}}
+  <p class="inputs"><code>{{.BeforeName}}</code> <span aria-label="to">→</span> <code>{{.AfterName}}</code></p>
+  {{- if .ServerOnly}}
+  <p class="note">{{.ServerOnly}} more {{if eq .ServerOnly 1}}resource differs{{else}}resources differ{{end}} only in server-written fields.</p>
+  {{- end}}
+</header>
+{{- if .Warnings}}
+<ul class="warnings">
+  {{- range .Warnings}}
+  <li>{{.}}</li>
+  {{- end}}
+</ul>
+{{- end}}
+{{- if .Rows}}
+<form id="toolbar" hidden>
+  <div class="actions" role="group" aria-label="Action">
+    <button type="button" data-filter-action="create" aria-pressed="false">Add</button>
+    <button type="button" data-filter-action="update" aria-pressed="false">Change</button>
+    <button type="button" data-filter-action="delete" aria-pressed="false">Destroy</button>
+  </div>
+  <label>Kind
+    <select id="kind"><option value="*">All</option>{{range .Kinds}}<option value="{{.}}">{{.}}</option>{{end}}</select>
+  </label>
+  <label>Namespace
+    <select id="namespace"><option value="*">All</option>{{range .Namespaces}}<option value="{{.}}">{{if .}}{{.}}{{else}}not set{{end}}</option>{{end}}</select>
+  </label>
+  <label>Resource name
+    <input id="name" type="search" autocomplete="off" spellcheck="false">
+  </label>
+  <label class="grow">Field path or value
+    <input id="field" type="search" autocomplete="off" spellcheck="false" placeholder="image">
+  </label>
+  {{- if .ServerFields}}
+  <label class="check"><input id="server" type="checkbox" autocomplete="off"> Show server-written fields ({{.ServerFields}})</label>
+  {{- end}}
+  <div class="status">
+    <output id="count"></output>
+    <button type="button" id="clear" hidden>Clear filters</button>
+    <button type="button" id="expand">Expand all</button>
+    <button type="button" id="collapse">Collapse all</button>
+  </div>
+</form>
+<main>
+  {{- range .Rows}}
+  <details class="resource {{.Action}}{{if .ServerOnly}} server{{end}}" data-action="{{.Action}}" data-kind="{{.Kind}}" data-namespace="{{.Namespace}}" data-name="{{.Name}}">
+    <summary>
+      <span class="action"><span class="symbol" aria-hidden="true">{{.Symbol}}</span> {{.Action}}</span>
+      <span class="kind">{{.Kind}}</span>
+      <span class="id"><span class="namespace">{{if .Namespace}}{{.Namespace}}{{else}}<i>not set</i>{{end}} /</span> <b>{{.Name}}</b></span>
+      <span class="api">{{.APIVersion}}</span>
+      <span class="fields">{{.Shown}} {{if eq .Shown 1}}field{{else}}fields{{end}}</span>
+    </summary>
+    {{- if .Warning}}
+    <p class="warning">{{.Warning}}</p>
+    {{- end}}
+    {{- range .Rows}}
+    <div class="field {{.Op}}{{if .Server}} server{{end}}">
+      <div class="path"><code>{{.Path}}</code>{{if eq .Op "reorder"}} <span class="tag">order changed</span>{{end}}{{if .Server}} <span class="tag">server-written</span>{{end}}</div>
+      <div class="value{{if .Masked}} masked{{end}}">
+        {{- if .Lines -}}
+        <div class="lines">{{range .Lines}}<div class="{{.Op}}"><span class="sign">{{.Sign}}</span><span class="text">{{.Text}}</span></div>{{end}}</div>
+        {{- else -}}
+        {{if .HasFrom}}<pre class="from">{{"\n"}}{{.From}}</pre>{{end}}
+        {{- if and .HasFrom .HasTo}}<span class="arrow" aria-label="changed to">→</span>{{end}}
+        {{- if .HasTo}}<pre class="to">{{"\n"}}{{.To}}</pre>{{end}}
+        {{- end -}}
+      </div>
+    </div>
+    {{- end}}
+  </details>
+  {{- end}}
+  <p id="empty" hidden>No resources match these filters.</p>
+</main>
+<script>{{.JS}}</script>
+{{- end}}
+</body>
+</html>

@@ -43,6 +43,10 @@ test/policy: build
 test: build test/unit test/policy
 	@echo "All tests passed"
 
+.PHONY: report
+report: build
+	./$(OUTPUT) -o html test/test-cases/report-before.yaml test/test-cases/report-after.yaml > $(PROG)-report.html
+
 benchmark: build
 	./test/performance/benchmark.sh
 
