@@ -35,4 +35,5 @@ type: reference
   `null` for a removed one.
   When list items repeat a key, such as two `env` entries with the same name,
   they are compared together and the value is a list of them.
-- `namespace`: `default` when the manifest has none.
+- `namespace`: empty when the manifest has none, for example for a `ClusterRole`.
+  The key is then `apiVersion/kind//name`.
