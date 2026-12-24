@@ -59,10 +59,3 @@ jobs:
         run: |-
           chmod +x ./skiff
           for example in examples/*/run.sh; do echo "== $example"; "$example"; done
-
-      - name: Upload sample report with the action
-        uses: ./
-        with:
-          before: examples/html-report/before.yaml
-          after: examples/html-report/after.yaml
-          report: skiff-report.html
