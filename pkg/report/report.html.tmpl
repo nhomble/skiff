@@ -13,9 +13,14 @@
 <body>
 <header>
   {{- if or .Add .Change .Destroy}}
-  <h1 id="summary">Plan: <span>{{.Add}} to add, <span id="change-count" data-base="{{.Change}}" data-server="{{.ServerOnly}}">{{.Change}}</span> to change, {{.Destroy}} to destroy.</span></h1>
+  <h1>Plan</h1>
+  <ul id="summary">
+    <li class="create"><span class="symbol" aria-hidden="true">+</span>{{.Add}} to add</li>
+    <li class="update"><span class="symbol" aria-hidden="true">~</span><span id="change-count" data-base="{{.Change}}" data-server="{{.ServerOnly}}">{{.Change}}</span> to change</li>
+    <li class="delete"><span class="symbol" aria-hidden="true">−</span>{{.Destroy}} to destroy</li>
+  </ul>
   {{- else}}
-  <h1 id="summary">No changes</h1>
+  <h1>No changes</h1>
   {{- end}}
   <fieldset id="theme" aria-label="Theme" hidden>
     <label><input type="radio" name="theme" value="auto" autocomplete="off">Auto</label>

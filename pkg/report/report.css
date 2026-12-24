@@ -24,9 +24,10 @@ header {
   background: var(--land);
 }
 h1 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.4; }
-h1 > span { font-weight: 400; }
+#summary { grid-column: 1 / -1; margin: 0 0 6px; padding: 0; list-style: none; font-size: 15px; }
+#summary li { color: var(--op); font-weight: 700; }
 .inputs, .note { grid-column: 1 / -1; margin: 0; overflow-wrap: anywhere; }
-#theme { display: flex; align-self: start; margin: 0; padding: 0; border: 1.5px solid var(--ink); }
+#theme { display: flex; grid-area: 1 / 2; align-self: start; margin: 0; padding: 0; border: 1.5px solid var(--ink); }
 #theme label { position: relative; padding: 4px 10px; cursor: pointer; }
 #theme label + label { border-left: 1.5px solid var(--ink); }
 #theme input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
@@ -174,7 +175,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 }
 @media (max-width: 760px) {
   header { grid-template-columns: minmax(0, 1fr); padding: 18px 16px; }
-  #theme { justify-self: start; grid-row: 1; }
+  #theme { justify-self: start; grid-area: 1 / 1; }
   #bar { flex-wrap: wrap; gap: 4px 16px; padding: 10px 16px; }
   #count { flex-basis: 100%; }
   summary { grid-template-columns: 88px minmax(0, 1fr) auto; gap: 0 12px; padding-right: 16px; }
