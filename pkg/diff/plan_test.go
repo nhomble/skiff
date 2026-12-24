@@ -178,3 +178,29 @@ func TestSecretErrorsAreRedacted(t *testing.T) {
 		t.Errorf("error leaks the Secret value: %v", err)
 	}
 }
+
+func TestReorderIgnoresRepeats(t *testing.T) {
+	named := func(names ...string) list {
+		var l list
+		for _, name := range names {
+			l = append(l, obj{"name": name})
+		}
+		return l
+	}
+	tests := []struct {
+		name          string
+		before, after list
+		want          bool
+	}{
+		{"repeat removed", named("a", "a", "b"), named("a", "b"), false},
+		{"repeat added", named("a", "b"), named("a", "b", "b"), false},
+		{"reordered", named("a", "a", "b"), named("b", "a"), true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, got := reorder(nil, tt.before, tt.after, []string{"name"}); got != tt.want {
+				t.Errorf("reordered = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
