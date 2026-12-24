@@ -4,12 +4,13 @@ package report
 import (
 	"bytes"
 	"crypto/sha256"
-	_ "embed" // report assets
+	"embed"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"html/template"
 	"io"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -22,8 +23,20 @@ import (
 //go:embed report.html.tmpl
 var pageTemplate string
 
+//go:embed theme.css
+var themeCSS string
+
 //go:embed report.css
-var css string
+var reportCSS string
+
+//go:embed fonts/*.woff2
+var fonts embed.FS
+
+// css is the whole stylesheet with the fonts inlined.
+var css = inlineFonts(themeCSS + reportCSS)
+
+//go:embed theme.js
+var themeJS string
 
 //go:embed report.js
 var js string
@@ -43,8 +56,9 @@ type Input struct {
 type pageView struct {
 	Input
 	CSS                  template.CSS
-	JS                   template.JS
-	CSSHash, JSHash      string
+	ThemeJS, JS          template.JS
+	CSSHash              string
+	ThemeJSHash, JSHash  string
 	Add, Change, Destroy int
 	ServerOnly           int // resources that differ only in server-written fields
 	ServerFields         int
@@ -76,11 +90,13 @@ func (f fieldView) HasTo() bool   { return f.Op != diff.OpRemove }
 // Write renders the report. Nothing is written to w if rendering fails.
 func Write(w io.Writer, in Input) error {
 	v := pageView{
-		Input:   in,
-		CSS:     template.CSS(css), //nolint:gosec // embedded asset
-		JS:      template.JS(js),   //nolint:gosec // embedded asset
-		CSSHash: cspHash(css),
-		JSHash:  cspHash(js),
+		Input:       in,
+		CSS:         template.CSS(css),    //nolint:gosec // embedded asset
+		ThemeJS:     template.JS(themeJS), //nolint:gosec // embedded asset
+		JS:          template.JS(js),      //nolint:gosec // embedded asset
+		CSSHash:     cspHash(css),
+		ThemeJSHash: cspHash(themeJS),
+		JSHash:      cspHash(js),
 	}
 	kinds, namespaces := map[string]bool{}, map[string]bool{}
 	for _, r := range in.Resources {
@@ -278,6 +294,17 @@ func orderText(v interface{}) string {
 		rows[i] = fmt.Sprintf("%d. %s", i+1, id)
 	}
 	return strings.Join(rows, "\n")
+}
+
+// inlineFonts replaces url("fonts/NAME") with the font as a data URI.
+func inlineFonts(s string) string {
+	return regexp.MustCompile(`url\("(fonts/[^"]+)"\)`).ReplaceAllStringFunc(s, func(m string) string {
+		data, err := fonts.ReadFile(strings.TrimSuffix(strings.TrimPrefix(m, `url("`), `")`))
+		if err != nil {
+			panic(err) // the stylesheet names a font that is not embedded
+		}
+		return `url("data:font/woff2;base64,` + base64.StdEncoding.EncodeToString(data) + `")`
+	})
 }
 
 func cspHash(s string) string {

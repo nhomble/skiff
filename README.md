@@ -34,6 +34,11 @@ requests, so it can be opened from disk or attached to a CI run:
     archive: false # upload the HTML itself instead of a zip
 ```
 
+It follows the system light or dark mode, with a switch in the header. To change
+colors or fonts, edit `pkg/report/theme.css`. The embedded font is
+[B612](https://github.com/polarsys/b612), under the
+[SIL Open Font License](pkg/report/fonts/OFL.txt).
+
 The report is made for reading, so it differs from the JSON output:
 
 - Reordered lists are shown, because order can matter (e.g. `initContainers`).

@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src '{{.CSSHash}}'; script-src '{{.JSHash}}'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src '{{.CSSHash}}'; script-src '{{.ThemeJSHash}}' '{{.JSHash}}'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>skiff plan: {{.BeforeName}} → {{.AfterName}}</title>
 <style>{{.CSS}}</style>
+<script>{{.ThemeJS}}</script>
 </head>
 <body>
 <header>
@@ -19,11 +20,19 @@
   {{- else}}
   <h1 id="summary">No changes</h1>
   {{- end}}
+  <fieldset id="theme" aria-label="Theme" hidden>
+    <label><input type="radio" name="theme" value="auto" autocomplete="off">Auto</label>
+    <label><input type="radio" name="theme" value="light" autocomplete="off">Light</label>
+    <label><input type="radio" name="theme" value="dark" autocomplete="off">Dark</label>
+  </fieldset>
   <p class="inputs"><code>{{.BeforeName}}</code> <span aria-label="to">→</span> <code>{{.AfterName}}</code></p>
   {{- if .ServerOnly}}
   <p class="note">{{.ServerOnly}} more {{if eq .ServerOnly 1}}resource differs{{else}}resources differ{{end}} only in server-written fields.</p>
   {{- end}}
 </header>
+{{- if .Rows}}
+<div id="strip" aria-hidden="true">{{range .Rows}}<span class="{{.Action}}{{if .ServerOnly}} server{{end}}"></span>{{end}}</div>
+{{- end}}
 {{- if .Warnings}}
 <ul class="warnings">
   {{- range .Warnings}}

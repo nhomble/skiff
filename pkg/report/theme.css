@@ -1,0 +1,34 @@
+/*
+ * Colors and type, taken from nautical charts: buff land, pale blue shallows,
+ * magenta for cautions. The dark values follow a ship's night display.
+ * Each color is light-dark(day, night). Change the look here; layout is in
+ * report.css.
+ */
+@font-face { font-family: "B612"; font-weight: 400; src: url("fonts/b612-regular.woff2") format("woff2"); }
+@font-face { font-family: "B612"; font-weight: 700; src: url("fonts/b612-bold.woff2") format("woff2"); }
+
+:root {
+  color-scheme: light dark;
+
+  --land: light-dark(#f2dfa7, #2f2a1a);
+  --shallows: light-dark(#cbe4ee, #12303d);
+  --sheet: light-dark(#ffffff, #0d181d);
+  --tint: light-dark(#eef6f9, #13232a);
+
+  --ink: light-dark(#16262e, #cfdad8);
+  --faint: light-dark(#4a5d66, #94a7ab);
+  --rule: light-dark(#a9c3ce, #2b444f);
+  --accent: light-dark(#9c1572, #ea8fcb);
+
+  --add: light-dark(#0c5a3c, #7cc9a0);
+  --add-bg: light-dark(#dcefdf, #15372a);
+  --change: light-dark(#8a4300, #e3b566);
+  --change-bg: light-dark(#f8ebc6, #38301a);
+  --remove: light-dark(#a8231a, #f2978a);
+  --remove-bg: light-dark(#fae0da, #422320);
+
+  --sans: "B612", Verdana, sans-serif;
+  --mono: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }

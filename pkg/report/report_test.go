@@ -85,7 +85,7 @@ func TestValuesAreEscaped(t *testing.T) {
 		return "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: " + name + "\ndata:\n  '<img src=x>': |-\n    " + value + "\n"
 	}
 	out := render(t, cm("a", "x"), cm("a", evil)+"---\n"+cm("'<img src=y>'", evil))
-	if strings.Contains(out, "<img") || strings.Count(out, "<script") != 1 {
+	if strings.Contains(out, "<img") || strings.Count(out, "<script") != 2 {
 		t.Error("manifest value rendered as markup")
 	}
 	if !strings.Contains(html.UnescapeString(out), `<img src=x onerror=`) {
@@ -95,15 +95,18 @@ func TestValuesAreEscaped(t *testing.T) {
 
 func TestSelfContained(t *testing.T) {
 	out := render(t, fixture(t, "report-before.yaml"), fixture(t, "report-after.yaml"))
-	if m := regexp.MustCompile(`(?i)<(link|script|img|iframe)[^>]*(src|href)="(?:[^d]|d[^a])[^"]*"|@import|url\(`).FindString(out); m != "" {
+	if m := regexp.MustCompile(`(?i)<(link|script|img|iframe)[^>]*(src|href)="(?:[^d]|d[^a])[^"]*"|@import|url\("?(?:[^"d]|d[^a])`).FindString(out); m != "" {
 		t.Errorf("external reference: %s", m)
 	}
 	// The policy only allows the inline assets if they match their hashes.
 	policy := html.UnescapeString(out)
-	for tag, re := range map[string]string{"style": `(?s)<style>(.*)</style>`, "script": `(?s)<script>(.*)</script>`} {
-		m := regexp.MustCompile(re).FindStringSubmatch(out)
-		if m == nil || !strings.Contains(policy, tag+"-src '"+cspHash(m[1])+"'") {
-			t.Errorf("%s does not match its CSP hash", tag)
+	assets := regexp.MustCompile(`(?s)<(?:style|script)>(.*?)</(?:style|script)>`).FindAllStringSubmatch(out, -1)
+	if len(assets) != 3 {
+		t.Errorf("got %d inline assets, want 3", len(assets))
+	}
+	for _, m := range assets {
+		if !strings.Contains(policy, "'"+cspHash(m[1])+"'") {
+			t.Errorf("inline asset does not match its CSP hash: %.60s", m[1])
 		}
 	}
 	if out != render(t, fixture(t, "report-before.yaml"), fixture(t, "report-after.yaml")) {
