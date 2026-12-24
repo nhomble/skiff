@@ -15,7 +15,7 @@ func main() {
 	schemaPath := flag.String("schema", "", "OpenAPI v2 schema JSON `FILE`, e.g. from kubectl get --raw /openapi/v2 (default: embedded Kubernetes v1.38.0)")
 	output := flag.String("o", "json", "output `FORMAT`: json, or html for a self-contained report")
 	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, "Usage: %s [-o json|html] [--schema FILE] <before> <after>\n\n<before> and <after> are manifest files, or directories of them.\n\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "Usage: %s [-o json|html] [--schema FILE] <before> <after>\n\n<before> and <after> are manifest files, or directories of them,\ne.g. before.yaml after.yaml\n\n", os.Args[0])
 		flag.PrintDefaults()
 	}
 	flag.Parse()
