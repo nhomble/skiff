@@ -49,7 +49,7 @@ type Resource struct {
 }
 
 // Plan lists changed resources in a form meant for people. Unlike
-// GenerateTerraformStyle it reports list reorders, lists the fields of created
+// Compare it reports list reorders, lists the fields of created
 // and deleted resources, treats an omitted port protocol as TCP, and falls back
 // to a schema-less diff for objects the schema rejects.
 func Plan(before, after map[string]map[string]interface{}, tc managedfields.TypeConverter) []Resource {

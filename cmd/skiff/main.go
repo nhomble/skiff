@@ -62,7 +62,7 @@ func main() {
 		return
 	}
 
-	result, err := diff.GenerateTerraformStyle(beforeObjects, afterObjects, tc)
+	result, err := diff.Compare(beforeObjects, afterObjects, tc)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error generating diff: %v\n", err)
 		os.Exit(1)

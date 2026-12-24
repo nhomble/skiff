@@ -56,7 +56,7 @@ func finalizers(names ...interface{}) obj {
 	return d
 }
 
-func TestGenerateTerraformStyle(t *testing.T) {
+func TestCompare(t *testing.T) {
 	const key = "apps/v1/Deployment/ns/d"
 	const ckey = "example.com/v1/Widget/ns/w"
 	widget := func(items list) obj {
@@ -177,7 +177,7 @@ func TestGenerateTerraformStyle(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			res, err := GenerateTerraformStyle(
+			res, err := Compare(
 				map[string]map[string]interface{}{tt.key: tt.before},
 				map[string]map[string]interface{}{tt.key: tt.after},
 				testTC(t),
@@ -223,7 +223,7 @@ func TestNamespace(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			res, err := GenerateTerraformStyle(parse(t, tt.before), parse(t, tt.after), testTC(t))
+			res, err := Compare(parse(t, tt.before), parse(t, tt.after), testTC(t))
 			if err != nil {
 				t.Fatal(err)
 			}

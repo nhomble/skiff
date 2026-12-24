@@ -12,12 +12,12 @@ import (
 	"sigs.k8s.io/structured-merge-diff/v7/value"
 )
 
-// TerraformStyleResult represents a flat diff format for easier policy writing
-type TerraformStyleResult struct {
+// Result is the JSON output: a flat format that is easy to write policies for.
+type Result struct {
 	ResourceChanges map[string]ResourceChange `json:"resource_changes"`
 }
 
-// ResourceChange represents a single resource change in Terraform style
+// ResourceChange is one changed resource.
 type ResourceChange struct {
 	Type       string `json:"type"`
 	APIVersion string `json:"apiVersion"`
@@ -40,9 +40,9 @@ type Change struct {
 	Changes map[string]FieldChange `json:"changes,omitempty"`
 }
 
-// GenerateTerraformStyle creates a flat diff format for easier policy writing
-func GenerateTerraformStyle(before, after map[string]map[string]interface{}, tc managedfields.TypeConverter) (*TerraformStyleResult, error) {
-	result := &TerraformStyleResult{
+// Compare lists changed resources in the format of the JSON output.
+func Compare(before, after map[string]map[string]interface{}, tc managedfields.TypeConverter) (*Result, error) {
+	result := &Result{
 		ResourceChanges: make(map[string]ResourceChange),
 	}
 
