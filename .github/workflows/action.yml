@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write # for the comment
 
 jobs:
   report:
@@ -44,3 +45,22 @@ jobs:
           done
           [ -n "$URL" ] || { echo "::error::The action returned no artifact URL"; exit 1; }
           echo "[Open the sample report]($URL)" >> "$GITHUB_STEP_SUMMARY"
+
+      # Forks and Dependabot get a read-only token, so they only have the
+      # link in the run summary.
+      - name: Comment on the pull request
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.actor != 'dependabot[bot]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+          REPORT: ${{ steps.skiff.outputs.report }}
+          URL: ${{ steps.skiff.outputs.artifact-url }}
+        run: |
+          add=$(grep -oE '[0-9]+ to add' "$REPORT")
+          change=$(grep -oE 'data-base="[0-9]+"' "$REPORT" | tr -dc 0-9)
+          destroy=$(grep -oE '[0-9]+ to destroy' "$REPORT")
+          gh pr comment "$PR" --edit-last --create-if-none \
+            --body "**skiff plan** (example manifests): $add, $change to change, $destroy · [Open report]($URL)"
