@@ -85,13 +85,11 @@ func Plan(before, after map[string]map[string]interface{}, tc managedfields.Type
 		sort.SliceStable(fields, func(i, j int) bool { return fields[i].Path.Compare(fields[j].Path) < 0 })
 
 		apiVersion, kind, _, name := parseResourceKey(key)
-		metadata, _ := obj["metadata"].(map[string]interface{})
-		namespace, _ := metadata["namespace"].(string)
 		resources = append(resources, Resource{
 			Action:     action,
 			APIVersion: apiVersion,
 			Kind:       kind,
-			Namespace:  namespace,
+			Namespace:  namespaceOf(b, a),
 			Name:       name,
 			Secret:     IsSecret(obj),
 			Fields:     fields,

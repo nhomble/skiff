@@ -60,8 +60,8 @@ func GenerateTerraformStyle(before, after map[string]map[string]interface{}, tc 
 		beforeObj, beforeExists := before[key]
 		afterObj, afterExists := after[key]
 
-		// Extract resource metadata from key (apiVersion/kind/namespace/name)
-		apiVersion, kind, namespace, name := parseResourceKey(key)
+		apiVersion, kind, _, name := parseResourceKey(key)
+		namespace := namespaceOf(beforeObj, afterObj)
 
 		var change Change
 		var actions []string
@@ -98,7 +98,8 @@ func GenerateTerraformStyle(before, after map[string]map[string]interface{}, tc 
 			}
 		}
 
-		result.ResourceChanges[key] = ResourceChange{
+		outputKey := strings.Join([]string{apiVersion, kind, namespace, name}, "/")
+		result.ResourceChanges[outputKey] = ResourceChange{
 			Type:       kind,
 			APIVersion: apiVersion,
 			Namespace:  namespace,
@@ -108,6 +109,20 @@ func GenerateTerraformStyle(before, after map[string]map[string]interface{}, tc 
 	}
 
 	return result, nil
+}
+
+// namespaceOf returns the namespace set by either manifest, or "" when neither
+// sets one: the object is then cluster-scoped, or takes the namespace it is
+// applied to. Resource keys say "default" there, so that an omitted namespace
+// matches an explicit "default".
+func namespaceOf(before, after map[string]interface{}) string {
+	for _, obj := range []map[string]interface{}{after, before} {
+		metadata, _ := obj["metadata"].(map[string]interface{})
+		if namespace, _ := metadata["namespace"].(string); namespace != "" {
+			return namespace
+		}
+	}
+	return ""
 }
 
 // parseResourceKey extracts metadata from resource key format: apiVersion/kind/namespace/name
