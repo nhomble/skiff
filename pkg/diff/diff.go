@@ -172,7 +172,13 @@ func generateFieldChanges(before, after map[string]interface{}, prefix string) m
 
 // flattenValue adds all paths in a value to changes (for additions/deletions)
 func flattenValue(changes map[string]FieldChange, path string, from, to interface{}) {
-	if isMapType(to) {
+	if m, ok := to.(map[string]interface{}); ok && len(m) == 0 {
+		// Empty map has no leaves; record the addition itself
+		changes[path] = FieldChange{From: from, To: to}
+	} else if s, ok := to.([]interface{}); ok && len(s) == 0 {
+		// Empty slice has no elements; record the addition itself
+		changes[path] = FieldChange{From: from, To: to}
+	} else if isMapType(to) {
 		// If it's a map, recursively add all nested paths
 		toMap := to.(map[string]interface{})
 		for key, value := range toMap {
