@@ -20,8 +20,8 @@ header {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 24px;
   padding: 18px 28px;
-  border-bottom: 1.5px solid var(--ink);
   background: var(--land);
+  color: var(--ink);
 }
 h1 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.4; }
 #summary { grid-column: 1 / -1; margin: 0 0 6px; padding: 0; list-style: none; font-size: 15px; }
@@ -188,6 +188,8 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .warning { padding-left: 16px; }
 }
 @media print {
+  :root, :root[data-theme] { color-scheme: light; }
+  header { print-color-adjust: exact; }
   #filters, #bar, #theme, #toggle { display: none; }
   .layout:has(> #filters:not([hidden])) { display: block; background: none; }
   .resource { content-visibility: visible; }
