@@ -188,66 +188,50 @@ func pathKey(p fieldpath.Path) string {
 func valueAt(obj interface{}, p fieldpath.Path) interface{} {
 	cur := obj
 	for _, pe := range p {
+		var ok bool
 		switch {
 		case pe.FieldName != nil:
-			m, ok := cur.(map[string]interface{})
-			if !ok {
-				return nil
+			var m map[string]interface{}
+			if m, ok = cur.(map[string]interface{}); ok {
+				cur, ok = m[*pe.FieldName]
 			}
-			cur, ok = m[*pe.FieldName]
-			if !ok {
-				return nil
-			}
-		case pe.Key != nil:
-			list, ok := cur.([]interface{})
-			if !ok {
-				return nil
-			}
-			cur = nil
-			for _, el := range list {
-				m, ok := el.(map[string]interface{})
-				if !ok {
-					continue
+		case pe.Key != nil: // associative list: element whose key fields match
+			cur, ok = find(cur, func(el interface{}) bool {
+				m, isMap := el.(map[string]interface{})
+				if !isMap {
+					return false
 				}
-				match := true
 				for _, f := range *pe.Key {
 					if !value.Equals(value.NewValueInterface(m[f.Name]), f.Value) {
-						match = false
-						break
+						return false
 					}
 				}
-				if match {
-					cur = el
-					break
-				}
+				return true
+			})
+		case pe.Value != nil: // set list: the element itself
+			cur, ok = find(cur, func(el interface{}) bool {
+				return value.Equals(value.NewValueInterface(el), *pe.Value)
+			})
+		case pe.Index != nil: // not emitted for schema'd or deduced lists; kept as a guard
+			list, isList := cur.([]interface{})
+			if ok = isList && *pe.Index >= 0 && *pe.Index < len(list); ok {
+				cur = list[*pe.Index]
 			}
-			if cur == nil {
-				return nil
-			}
-		case pe.Value != nil:
-			list, ok := cur.([]interface{})
-			if !ok {
-				return nil
-			}
-			cur = nil
-			for _, el := range list {
-				if value.Equals(value.NewValueInterface(el), *pe.Value) {
-					cur = el
-					break
-				}
-			}
-			if cur == nil {
-				return nil
-			}
-		case pe.Index != nil:
-			list, ok := cur.([]interface{})
-			if !ok || *pe.Index < 0 || *pe.Index >= len(list) {
-				return nil
-			}
-			cur = list[*pe.Index]
-		default:
+		}
+		if !ok {
 			return nil
 		}
 	}
 	return cur
+}
+
+// find returns the first element of list that satisfies match.
+func find(list interface{}, match func(interface{}) bool) (interface{}, bool) {
+	items, _ := list.([]interface{})
+	for _, el := range items {
+		if match(el) {
+			return el, true
+		}
+	}
+	return nil, false
 }
