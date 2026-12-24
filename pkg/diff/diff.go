@@ -169,12 +169,13 @@ func redactError(err error, obj map[string]interface{}) error {
 }
 
 // toTyped converts both objects with the schema, or with deduced types when
-// the schema does not know the kind.
+// the schema does not know the kind. List items may repeat a key, because
+// Kubernetes accepts that, e.g. two env entries with the same name.
 func toTyped(tc managedfields.TypeConverter, beforeObj, afterObj map[string]interface{}) (*typed.TypedValue, *typed.TypedValue, error) {
-	b, err := tc.ObjectToTyped(&unstructured.Unstructured{Object: beforeObj})
+	b, err := tc.ObjectToTyped(&unstructured.Unstructured{Object: beforeObj}, typed.AllowDuplicates)
 	var a *typed.TypedValue
 	if err == nil {
-		a, err = tc.ObjectToTyped(&unstructured.Unstructured{Object: afterObj})
+		a, err = tc.ObjectToTyped(&unstructured.Unstructured{Object: afterObj}, typed.AllowDuplicates)
 	}
 	if err != nil {
 		if !strings.Contains(err.Error(), "no corresponding type") {
@@ -200,14 +201,18 @@ func compareTyped(b, a *typed.TypedValue, beforeObj, afterObj map[string]interfa
 		return nil, err
 	}
 
+	added, removed := cmpResult.Added.Leaves(), cmpResult.Removed.Leaves()
+	// A set item that starts or stops repeating is both added and removed.
+	both := added.Intersection(removed)
+
 	var fields []Field
-	cmpResult.Added.Leaves().Iterate(func(p fieldpath.Path) {
+	added.Difference(both).Iterate(func(p fieldpath.Path) {
 		fields = append(fields, Field{Path: p.Copy(), Op: OpAdd, To: valueAt(afterObj, p)})
 	})
-	cmpResult.Removed.Leaves().Iterate(func(p fieldpath.Path) {
+	removed.Difference(both).Iterate(func(p fieldpath.Path) {
 		fields = append(fields, Field{Path: p.Copy(), Op: OpRemove, From: valueAt(beforeObj, p)})
 	})
-	cmpResult.Modified.Leaves().Iterate(func(p fieldpath.Path) {
+	cmpResult.Modified.Leaves().Union(both).Iterate(func(p fieldpath.Path) {
 		fields = append(fields, Field{Path: p.Copy(), Op: OpChange, From: valueAt(beforeObj, p), To: valueAt(afterObj, p)})
 	})
 	return fields, nil
@@ -217,11 +222,13 @@ func pathKey(p fieldpath.Path) string {
 	return strings.TrimPrefix(p.String(), ".")
 }
 
-// valueAt walks an unstructured object along a field path, returning nil if absent.
+// valueAt walks an unstructured object along a field path, returning nil if
+// absent. If the path ends at a repeated list item, it returns all of them.
 func valueAt(obj interface{}, p fieldpath.Path) interface{} {
 	cur := obj
-	for _, pe := range p {
+	for i, pe := range p {
 		var ok bool
+		last := i == len(p)-1
 		switch {
 		case pe.FieldName != nil:
 			var m map[string]interface{}
@@ -229,7 +236,7 @@ func valueAt(obj interface{}, p fieldpath.Path) interface{} {
 				cur, ok = m[*pe.FieldName]
 			}
 		case pe.Key != nil: // associative list: element whose key fields match
-			cur, ok = find(cur, func(el interface{}) bool {
+			cur, ok = find(cur, last, func(el interface{}) bool {
 				m, isMap := el.(map[string]interface{})
 				if !isMap {
 					return false
@@ -242,7 +249,7 @@ func valueAt(obj interface{}, p fieldpath.Path) interface{} {
 				return true
 			})
 		case pe.Value != nil: // set list: the element itself
-			cur, ok = find(cur, func(el interface{}) bool {
+			cur, ok = find(cur, last, func(el interface{}) bool {
 				return value.Equals(value.NewValueInterface(el), *pe.Value)
 			})
 		case pe.Index != nil: // not emitted for schema'd or deduced lists; kept as a guard
@@ -258,13 +265,21 @@ func valueAt(obj interface{}, p fieldpath.Path) interface{} {
 	return cur
 }
 
-// find returns the first element of list that satisfies match.
-func find(list interface{}, match func(interface{}) bool) (interface{}, bool) {
+// find returns the first element of list that satisfies match. With all set,
+// it returns a list of them when there is more than one.
+func find(list interface{}, all bool, match func(interface{}) bool) (interface{}, bool) {
 	items, _ := list.([]interface{})
+	var found []interface{}
 	for _, el := range items {
 		if match(el) {
-			return el, true
+			found = append(found, el)
 		}
 	}
-	return nil, false
+	switch {
+	case len(found) == 0:
+		return nil, false
+	case len(found) > 1 && all:
+		return found, true
+	}
+	return found[0], true
 }

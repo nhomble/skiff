@@ -135,11 +135,17 @@ func TestPlanUpdate(t *testing.T) {
 			after:  "  containers: [{name: app, image: a, ports: [{containerPort: 80, protocol: TCP}]}]\n",
 		},
 		{
-			name:        "duplicate keys fall back to a diff without the schema",
-			before:      "  containers: [{name: app, image: a, env: [{name: A}, {name: A}]}]\n",
-			after:       "  containers: [{name: app, image: b, env: [{name: A}, {name: A}]}]\n",
+			name:   "repeated keys",
+			before: "  containers: [{name: app, image: a, env: [{name: A}, {name: A}]}]\n",
+			after:  "  containers: [{name: app, image: b, env: [{name: A}, {name: A}]}]\n",
+			want:   map[string]Op{app + ".image": OpChange},
+		},
+		{
+			name:        "wrong type falls back to a diff without the schema",
+			before:      "  containers: [{name: app, image: 1}]\n",
+			after:       "  containers: [{name: app, image: b}]\n",
 			want:        map[string]Op{app + ".image": OpChange},
-			wantWarning: "duplicate entries",
+			wantWarning: "expected string",
 		},
 	}
 	for _, tt := range tests {
