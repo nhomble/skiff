@@ -1,6 +1,6 @@
 # skiff
 
-See what changes between two sets of Kubernetes manifests, like `terraform plan`.
+See what changes between two sets of Kubernetes manifests.
 
 ```sh
 skiff before.yaml after.yaml                         # JSON, for policies and scripts
