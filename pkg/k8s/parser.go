@@ -1,25 +1,37 @@
 package k8s
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 
-	"gopkg.in/yaml.v3"
+	utiljson "k8s.io/apimachinery/pkg/util/json"
+	"k8s.io/apimachinery/pkg/util/yaml"
 )
 
 // ParseYAMLStream parses a multi-document YAML stream and returns a map of K8s objects
 // keyed by their unique identifier (apiVersion/kind/namespace/name)
 func ParseYAMLStream(reader io.Reader) (map[string]map[string]interface{}, error) {
 	objects := make(map[string]map[string]interface{})
-	decoder := yaml.NewDecoder(reader)
+	decoder := yaml.NewYAMLOrJSONDecoder(reader, 4096)
 
 	for {
-		var obj map[string]interface{}
-		err := decoder.Decode(&obj)
+		var raw json.RawMessage
+		err := decoder.Decode(&raw)
 		if err == io.EOF {
 			break
 		}
 		if err != nil {
+			return nil, fmt.Errorf("failed to decode YAML document: %w", err)
+		}
+
+		if len(raw) == 0 {
+			continue
+		}
+
+		// utiljson keeps integers as int64, the unstructured convention.
+		var obj map[string]interface{}
+		if err := utiljson.Unmarshal(raw, &obj); err != nil {
 			return nil, fmt.Errorf("failed to decode YAML document: %w", err)
 		}
 

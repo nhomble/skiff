@@ -45,3 +45,9 @@ test: build test/unit test/policy
 
 benchmark: build
 	./test/performance/benchmark.sh
+
+K8S_VERSION ?= v1.38.0
+
+.PHONY: schema
+schema:
+	curl -fsSL https://raw.githubusercontent.com/kubernetes/kubernetes/$(K8S_VERSION)/api/openapi-spec/swagger.json | gzip -9 > pkg/k8s/openapi/swagger.json.gz

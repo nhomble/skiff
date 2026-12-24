@@ -31,7 +31,7 @@ func TestChangesField(t *testing.T) {
 			t.Fatalf("failed to parse after YAML: %v", err)
 		}
 
-		result, err := GenerateTerraformStyle(beforeObjects, afterObjects)
+		result, err := GenerateTerraformStyle(beforeObjects, afterObjects, testTC(t))
 		if err != nil {
 			t.Fatalf("failed to generate diff: %v", err)
 		}
@@ -66,8 +66,8 @@ func TestChangesField(t *testing.T) {
 		}
 
 		// Check the actual values (YAML can parse as int or float64)
-		fromInt, fromOk := replicaChange.From.(int)
-		toInt, toOk := replicaChange.To.(int)
+		fromInt, fromOk := replicaChange.From.(int64)
+		toInt, toOk := replicaChange.To.(int64)
 		if !fromOk || !toOk || fromInt != 2 || toInt != 5 {
 			t.Errorf("expected replica change from 2 to 5, got from %v (%T) to %v (%T)",
 				replicaChange.From, replicaChange.From, replicaChange.To, replicaChange.To)
@@ -97,7 +97,7 @@ func TestChangesField(t *testing.T) {
 			t.Fatalf("failed to parse after YAML: %v", err)
 		}
 
-		result, err := GenerateTerraformStyle(beforeObjects, afterObjects)
+		result, err := GenerateTerraformStyle(beforeObjects, afterObjects, testTC(t))
 		if err != nil {
 			t.Fatalf("failed to generate diff: %v", err)
 		}
@@ -122,35 +122,20 @@ func TestChangesField(t *testing.T) {
 		if !exists {
 			t.Error("expected spec.maxReplicas change")
 		}
-		fromInt, fromOk := replicaChange.From.(int)
-		toInt, toOk := replicaChange.To.(int)
+		fromInt, fromOk := replicaChange.From.(int64)
+		toInt, toOk := replicaChange.To.(int64)
 		if !fromOk || !toOk || fromInt != 10 || toInt != 15 {
 			t.Errorf("expected maxReplicas change from 10 to 15, got from %v (%T) to %v (%T)",
 				replicaChange.From, replicaChange.From, replicaChange.To, replicaChange.To)
 		}
 
-		// Should have behavior policy changes with array indices
-		scaleUpValue, exists := changes["spec.behavior.scaleUp.policies[0].value"]
-		if !exists {
-			t.Error("expected spec.behavior.scaleUp.policies[0].value change")
-		}
-		valueInt, valueOk := scaleUpValue.To.(int)
-		if scaleUpValue.From != nil || !valueOk || valueInt != 100 {
-			t.Errorf("expected new field from nil to 100, got %v to %v (%T)",
-				scaleUpValue.From, scaleUpValue.To, scaleUpValue.To)
-		}
-
-		// Verify flattened paths for nested arrays
-		expectedPaths := []string{
-			"spec.behavior.scaleUp.policies[0].type",
-			"spec.behavior.scaleUp.policies[0].value",
-			"spec.behavior.scaleUp.policies[1].type",
-			"spec.behavior.scaleDown.policies[0].type",
-		}
-
-		for _, path := range expectedPaths {
+		// HPA behavior policies are atomic lists in the schema: reported whole
+		for _, path := range []string{
+			"spec.behavior.scaleUp.policies",
+			"spec.behavior.scaleDown.policies",
+		} {
 			if _, exists := changes[path]; !exists {
-				t.Errorf("expected flattened path %s not found", path)
+				t.Errorf("expected atomic list path %s not found", path)
 			}
 		}
 	})
@@ -178,7 +163,7 @@ func TestChangesField(t *testing.T) {
 			t.Fatalf("failed to parse after YAML: %v", err)
 		}
 
-		result, err := GenerateTerraformStyle(beforeObjects, afterObjects)
+		result, err := GenerateTerraformStyle(beforeObjects, afterObjects, testTC(t))
 		if err != nil {
 			t.Fatalf("failed to generate diff: %v", err)
 		}

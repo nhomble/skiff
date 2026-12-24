@@ -14,6 +14,29 @@ or with image
 docker run --rm -v $(pwd):/app -w /app skiff:latest test/test-cases/before.yaml test/test-cases/after.yaml
 ```
 
+### Schema
+
+Diffs are schema-aware: skiff uses the Kubernetes OpenAPI schema (embedded,
+v1.38.0) to match list elements by their merge keys, the same way server-side
+apply does.
+
+- Keyed lists: `spec.containers[name="app"].image`,
+  `spec.containers[name="app"].ports[containerPort=80].containerPort`
+- Atomic lists (e.g. HPA `spec.behavior.scaleUp.policies`, `args`) are reported
+  as one change to the whole list.
+- Kinds missing from the schema (e.g. CRDs) are still diffed, with every list
+  treated as atomic.
+
+To use another Kubernetes version, or to include your CRDs, pass the schema
+from a cluster:
+
+```sh
+kubectl get --raw /openapi/v2 > schema.json
+skiff --schema schema.json before.yaml after.yaml
+```
+
+Refresh the embedded schema with `make schema K8S_VERSION=v1.38.0`.
+
 ## Download
 
 From [docker hub](https://hub.docker.com/r/hombro/skiff)
