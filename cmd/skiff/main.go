@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"flag"
 	"fmt"
 	"os"
 
@@ -10,13 +11,25 @@ import (
 )
 
 func main() {
-	if len(os.Args) != 3 {
-		fmt.Fprintf(os.Stderr, "Usage: %s <before.yaml> <after.yaml>\n", os.Args[0])
+	schemaPath := flag.String("schema", "", "OpenAPI v2 schema JSON `FILE`, e.g. from kubectl get --raw /openapi/v2 (default: embedded Kubernetes v1.38.0)")
+	flag.Usage = func() {
+		fmt.Fprintf(os.Stderr, "Usage: %s [--schema FILE] <before.yaml> <after.yaml>\n", os.Args[0])
+		flag.PrintDefaults()
+	}
+	flag.Parse()
+	if flag.NArg() != 2 {
+		flag.Usage()
 		os.Exit(1)
 	}
 
-	beforePath := os.Args[1]
-	afterPath := os.Args[2]
+	beforePath := flag.Arg(0)
+	afterPath := flag.Arg(1)
+
+	tc, err := k8s.NewTypeConverter(*schemaPath)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error loading schema: %v\n", err)
+		os.Exit(1)
+	}
 
 	beforeFile, err := os.Open(beforePath)
 	if err != nil {
@@ -44,7 +57,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	result, err := diff.GenerateTerraformStyle(beforeObjects, afterObjects)
+	result, err := diff.GenerateTerraformStyle(beforeObjects, afterObjects, tc)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error generating diff: %v\n", err)
 		os.Exit(1)

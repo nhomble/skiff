@@ -4,7 +4,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/google/go-cmp/cmp"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/util/managedfields"
+	"sigs.k8s.io/structured-merge-diff/v7/fieldpath"
+	"sigs.k8s.io/structured-merge-diff/v7/typed"
+	"sigs.k8s.io/structured-merge-diff/v7/value"
 )
 
 // TerraformStyleResult represents a flat diff format for easier policy writing
@@ -36,7 +40,7 @@ type Change struct {
 }
 
 // GenerateTerraformStyle creates a flat diff format for easier policy writing
-func GenerateTerraformStyle(before, after map[string]map[string]interface{}) (*TerraformStyleResult, error) {
+func GenerateTerraformStyle(before, after map[string]map[string]interface{}, tc managedfields.TypeConverter) (*TerraformStyleResult, error) {
 	result := &TerraformStyleResult{
 		ResourceChanges: make(map[string]ResourceChange),
 	}
@@ -77,18 +81,19 @@ func GenerateTerraformStyle(before, after map[string]map[string]interface{}) (*T
 			}
 		} else if beforeExists && afterExists {
 			// Resource might be updated
-			if !cmp.Equal(beforeObj, afterObj) {
-				actions = []string{"update"}
-				fieldChanges := generateFieldChanges(beforeObj, afterObj, "")
-				change = Change{
-					Actions: actions,
-					Before:  beforeObj,
-					After:   afterObj,
-					Changes: fieldChanges,
-				}
-			} else {
-				// No change, skip
+			fieldChanges, changed, err := compareObjects(tc, beforeObj, afterObj)
+			if err != nil {
+				return nil, fmt.Errorf("failed to diff %s: %w", key, err)
+			}
+			if !changed {
 				continue
+			}
+			actions = []string{"update"}
+			change = Change{
+				Actions: actions,
+				Before:  beforeObj,
+				After:   afterObj,
+				Changes: fieldChanges,
 			}
 		}
 
@@ -127,154 +132,106 @@ func parseResourceKey(key string) (apiVersion, kind, namespace, name string) {
 	return
 }
 
-// isMapType checks if a value is a map[string]interface{}
-func isMapType(val interface{}) bool {
-	_, ok := val.(map[string]interface{})
-	return ok
-}
+// compareObjects diffs two objects using the schema-aware structured-merge-diff
+// comparison. It reports whether anything changed and the per-path changes.
+func compareObjects(tc managedfields.TypeConverter, beforeObj, afterObj map[string]interface{}) (map[string]FieldChange, bool, error) {
+	b, err := tc.ObjectToTyped(&unstructured.Unstructured{Object: beforeObj})
+	var a *typed.TypedValue
+	if err == nil {
+		a, err = tc.ObjectToTyped(&unstructured.Unstructured{Object: afterObj})
+	}
+	if err != nil {
+		if !strings.Contains(err.Error(), "no corresponding type") {
+			return nil, false, err
+		}
+		// Unknown kind (e.g. CRD): diff with deduced types, lists are atomic.
+		b, err = typed.DeducedParseableType.FromUnstructured(beforeObj)
+		if err != nil {
+			return nil, false, err
+		}
+		a, err = typed.DeducedParseableType.FromUnstructured(afterObj)
+		if err != nil {
+			return nil, false, err
+		}
+	}
 
-// generateFieldChanges recursively compares two objects and generates flattened field changes
-func generateFieldChanges(before, after map[string]interface{}, prefix string) map[string]FieldChange {
+	cmpResult, err := b.Compare(a)
+	if err != nil {
+		return nil, false, err
+	}
+
+	added := cmpResult.Added.Leaves()
+	removed := cmpResult.Removed.Leaves()
+	modified := cmpResult.Modified.Leaves()
+	if added.Empty() && removed.Empty() && modified.Empty() {
+		return nil, false, nil
+	}
+
 	changes := make(map[string]FieldChange)
-
-	// Get all keys from both objects
-	allKeys := make(map[string]bool)
-	for key := range before {
-		allKeys[key] = true
-	}
-	for key := range after {
-		allKeys[key] = true
-	}
-
-	for key := range allKeys {
-		path := key
-		if prefix != "" {
-			path = prefix + "." + key
-		}
-
-		beforeVal, beforeExists := before[key]
-		afterVal, afterExists := after[key]
-
-		if !beforeExists && afterExists {
-			// Field was added
-			flattenValue(changes, path, nil, afterVal)
-		} else if beforeExists && !afterExists {
-			// Field was removed
-			flattenValue(changes, path, beforeVal, nil)
-		} else if beforeExists && afterExists {
-			// Field exists in both, check if changed
-			compareValues(changes, path, beforeVal, afterVal)
-		}
-	}
-
-	return changes
+	added.Iterate(func(p fieldpath.Path) {
+		changes[pathKey(p)] = FieldChange{From: nil, To: valueAt(afterObj, p)}
+	})
+	removed.Iterate(func(p fieldpath.Path) {
+		changes[pathKey(p)] = FieldChange{From: valueAt(beforeObj, p), To: nil}
+	})
+	modified.Iterate(func(p fieldpath.Path) {
+		changes[pathKey(p)] = FieldChange{From: valueAt(beforeObj, p), To: valueAt(afterObj, p)}
+	})
+	return changes, true, nil
 }
 
-// flattenValue adds all paths in a value to changes (for additions/deletions)
-func flattenValue(changes map[string]FieldChange, path string, from, to interface{}) {
-	if m, ok := to.(map[string]interface{}); ok && len(m) == 0 {
-		// Empty map has no leaves; record the addition itself
-		changes[path] = FieldChange{From: from, To: to}
-	} else if s, ok := to.([]interface{}); ok && len(s) == 0 {
-		// Empty slice has no elements; record the addition itself
-		changes[path] = FieldChange{From: from, To: to}
-	} else if isMapType(to) {
-		// If it's a map, recursively add all nested paths
-		toMap := to.(map[string]interface{})
-		for key, value := range toMap {
-			nestedPath := path + "." + key
-			flattenValue(changes, nestedPath, nil, value)
-		}
-	} else if isSliceType(to) {
-		// If it's a slice, add paths with indices
-		toSlice := to.([]interface{})
-		for i, value := range toSlice {
-			indexPath := path + "[" + fmt.Sprintf("%d", i) + "]"
-			flattenValue(changes, indexPath, nil, value)
-		}
-	} else if from == nil {
-		// Scalar value
-		changes[path] = FieldChange{From: from, To: to}
-	}
-
-	// Also handle the case where from is not nil (deletions)
-	if m, ok := from.(map[string]interface{}); ok && len(m) == 0 {
-		// Empty map has no leaves; record the deletion itself
-		changes[path] = FieldChange{From: from, To: to}
-	} else if s, ok := from.([]interface{}); ok && len(s) == 0 {
-		// Empty slice has no elements; record the deletion itself
-		changes[path] = FieldChange{From: from, To: to}
-	} else if isMapType(from) {
-		fromMap := from.(map[string]interface{})
-		for key, value := range fromMap {
-			nestedPath := path + "." + key
-			flattenValue(changes, nestedPath, value, nil)
-		}
-	} else if isSliceType(from) {
-		fromSlice := from.([]interface{})
-		for i, value := range fromSlice {
-			indexPath := path + "[" + fmt.Sprintf("%d", i) + "]"
-			flattenValue(changes, indexPath, value, nil)
-		}
-	} else if from != nil {
-		changes[path] = FieldChange{From: from, To: to}
-	}
+func pathKey(p fieldpath.Path) string {
+	return strings.TrimPrefix(p.String(), ".")
 }
 
-// compareValues compares two values and adds changes if they differ
-func compareValues(changes map[string]FieldChange, path string, before, after interface{}) {
-	if cmp.Equal(before, after) {
-		return // No change
-	}
-
-	// If both are maps, recursively compare
-	if isMapType(before) && isMapType(after) {
-		beforeMap := before.(map[string]interface{})
-		afterMap := after.(map[string]interface{})
-		nestedChanges := generateFieldChanges(beforeMap, afterMap, path)
-		for nestedPath, change := range nestedChanges {
-			changes[nestedPath] = change
+// valueAt walks an unstructured object along a field path, returning nil if absent.
+func valueAt(obj interface{}, p fieldpath.Path) interface{} {
+	cur := obj
+	for _, pe := range p {
+		var ok bool
+		switch {
+		case pe.FieldName != nil:
+			var m map[string]interface{}
+			if m, ok = cur.(map[string]interface{}); ok {
+				cur, ok = m[*pe.FieldName]
+			}
+		case pe.Key != nil: // associative list: element whose key fields match
+			cur, ok = find(cur, func(el interface{}) bool {
+				m, isMap := el.(map[string]interface{})
+				if !isMap {
+					return false
+				}
+				for _, f := range *pe.Key {
+					if !value.Equals(value.NewValueInterface(m[f.Name]), f.Value) {
+						return false
+					}
+				}
+				return true
+			})
+		case pe.Value != nil: // set list: the element itself
+			cur, ok = find(cur, func(el interface{}) bool {
+				return value.Equals(value.NewValueInterface(el), *pe.Value)
+			})
+		case pe.Index != nil: // not emitted for schema'd or deduced lists; kept as a guard
+			list, isList := cur.([]interface{})
+			if ok = isList && *pe.Index >= 0 && *pe.Index < len(list); ok {
+				cur = list[*pe.Index]
+			}
 		}
-		return
-	}
-
-	// If both are slices, compare element by element
-	if isSliceType(before) && isSliceType(after) {
-		beforeSlice := before.([]interface{})
-		afterSlice := after.([]interface{})
-		compareSlices(changes, path, beforeSlice, afterSlice)
-		return
-	}
-
-	// Different types or scalar values - record the change
-	changes[path] = FieldChange{From: before, To: after}
-}
-
-// compareSlices compares two slices element by element
-func compareSlices(changes map[string]FieldChange, path string, before, after []interface{}) {
-	maxLen := len(before)
-	if len(after) > maxLen {
-		maxLen = len(after)
-	}
-
-	for i := 0; i < maxLen; i++ {
-		indexPath := path + "[" + fmt.Sprintf("%d", i) + "]"
-
-		if i >= len(before) {
-			// Element added
-			flattenValue(changes, indexPath, nil, after[i])
-		} else if i >= len(after) {
-			// Element removed
-			flattenValue(changes, indexPath, before[i], nil)
-		} else {
-			// Element exists in both
-			compareValues(changes, indexPath, before[i], after[i])
+		if !ok {
+			return nil
 		}
 	}
+	return cur
 }
 
-// isSliceType checks if a value is a slice
-func isSliceType(val interface{}) bool {
-	_, ok := val.([]interface{})
-	return ok
+// find returns the first element of list that satisfies match.
+func find(list interface{}, match func(interface{}) bool) (interface{}, bool) {
+	items, _ := list.([]interface{})
+	for _, el := range items {
+		if match(el) {
+			return el, true
+		}
+	}
+	return nil, false
 }
