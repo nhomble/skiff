@@ -162,7 +162,7 @@ func defaultProtocol(s *schema.Schema, tr schema.TypeRef, v interface{}) {
 			return
 		}
 		keyed := false
-		for _, k := range atom.List.Keys {
+		for _, k := range atom.Keys {
 			keyed = keyed || k == "protocol"
 		}
 		for _, el := range v {
@@ -201,15 +201,15 @@ func reorders(b, a *typed.TypedValue, beforeObj, afterObj map[string]interface{}
 		if !ok || atom.List == nil || atom.List.ElementRelationship != schema.Associative {
 			return
 		}
-		if f, ok := reorder(p, bl, al, atom.List.Keys); ok {
+		if f, ok := reorder(p, bl, al, atom.Keys); ok {
 			fields = append(fields, f)
 		}
 		old := make(map[string]interface{}, len(bl))
 		for _, el := range bl {
-			old[identity(el, atom.List.Keys).String()] = el
+			old[identity(el, atom.Keys).String()] = el
 		}
 		for _, el := range al {
-			id := identity(el, atom.List.Keys)
+			id := identity(el, atom.Keys)
 			if o, ok := old[id.String()]; ok {
 				walk(atom.List.ElementType, childPath(p, id), o, el)
 			}
