@@ -18,8 +18,3 @@ Each page has one `type` in its frontmatter, from [Diátaxis](https://diataxis.f
 - [JSON output](json-output.md)
 - [Secrets](secrets.md)
 - [GitHub Action](github-action.md)
-
-## Explanation
-
-- [How objects and lists are matched](matching.md)
-- [Why skiff only reads plain manifests](plain-manifests.md)
