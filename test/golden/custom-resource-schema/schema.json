@@ -1,0 +1,36 @@
+{
+  "swagger": "2.0",
+  "info": {"title": "Widget CRD", "version": "v1"},
+  "paths": {},
+  "definitions": {
+    "com.example.v1.Widget": {
+      "type": "object",
+      "x-kubernetes-group-version-kind": [{"group": "example.com", "version": "v1", "kind": "Widget"}],
+      "properties": {
+        "apiVersion": {"type": "string"},
+        "kind": {"type": "string"},
+        "metadata": {
+          "type": "object",
+          "properties": {"name": {"type": "string"}, "namespace": {"type": "string"}}
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "size": {"type": "integer"},
+            "settings": {"type": "object", "additionalProperties": {"type": "string"}},
+            "parts": {
+              "type": "array",
+              "x-kubernetes-list-type": "map",
+              "x-kubernetes-list-map-keys": ["name"],
+              "items": {
+                "type": "object",
+                "required": ["name"],
+                "properties": {"name": {"type": "string"}, "color": {"type": "string"}}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

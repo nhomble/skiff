@@ -1,0 +1,15 @@
+# schema.json declares "name" as the key of parts, so items are matched by it.
+apiVersion: example.com/v1
+kind: Widget
+metadata: {name: changed, namespace: shop}
+spec:
+  size: 1
+  settings: {mode: slow}
+  parts:
+  - {name: door, color: red}
+  - {name: wheel, color: black}
+---
+apiVersion: example.com/v1
+kind: Widget
+metadata: {name: removed, namespace: shop}
+spec: {size: 1}

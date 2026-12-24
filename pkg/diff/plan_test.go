@@ -25,7 +25,8 @@ func parse(t *testing.T, text string) map[string]map[string]interface{} {
 var update = flag.Bool("update", false, "rewrite expected.json in test/golden")
 
 // Each directory in test/golden holds before.yaml, after.yaml and the exact
-// JSON output for them. The JSON output is an interface for policies, so a
+// JSON output for them. A schema.json there replaces the embedded schema, as
+// --schema does. The JSON output is an interface for policies, so a
 // difference is a breaking change unless it is intended.
 func TestGolden(t *testing.T) {
 	cases, err := filepath.Glob("../../test/golden/*")
@@ -41,7 +42,14 @@ func TestGolden(t *testing.T) {
 				}
 				return objects
 			}
-			res, err := GenerateTerraformStyle(load("before.yaml"), load("after.yaml"), testTC(t))
+			tc := testTC(t)
+			schema := filepath.Join(dir, "schema.json")
+			if _, err := os.Stat(schema); err == nil {
+				if tc, err = k8s.NewTypeConverter(schema); err != nil {
+					t.Fatal(err)
+				}
+			}
+			res, err := GenerateTerraformStyle(load("before.yaml"), load("after.yaml"), tc)
 			if err != nil {
 				t.Fatal(err)
 			}

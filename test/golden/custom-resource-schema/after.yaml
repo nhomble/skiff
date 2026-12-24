@@ -1,0 +1,15 @@
+apiVersion: example.com/v1
+kind: Widget
+metadata: {name: changed, namespace: shop}
+spec:
+  size: 2
+  settings: {mode: fast}
+  parts:
+  - {name: window, color: blue}
+  - {name: door, color: green}
+  - {name: wheel, color: black}
+---
+apiVersion: example.com/v1
+kind: Widget
+metadata: {name: added, namespace: shop}
+spec: {size: 1}

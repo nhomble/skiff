@@ -8,7 +8,8 @@
 ## Golden tests
 
 Each folder in `test/golden` holds `before.yaml`, `after.yaml` and the exact JSON
-output, `expected.json`. To add a case, or after an intended output change:
+output, `expected.json`. An optional `schema.json` is used like `--schema`. To add
+a case, or after an intended output change:
 
 ```sh
 go test ./pkg/diff -run TestGolden -update
