@@ -9,19 +9,14 @@ deny contains msg if {
     change.type == "HorizontalPodAutoscaler"
     change.change.actions[_] == "update"
     
-    # Find any scaleUp policy value changes that exceed 5%
-    some path, field_change in change.change.changes
-    regex.match(`spec\.behavior\.scaleUp\.policies\[\d+\]\.value`, path)
-    
-    # Get the corresponding type path to check if it's a percentage
-    type_path := regex.replace(path, `\.value$`, ".type")
-    type_change := change.change.changes[type_path]
-    type_change.to == "Percent"
-    
-    field_change.to > 5
-    
-    msg := sprintf("HPA '%s' has scale-up percentage %d%% which exceeds limit of 5%% (field: %s)", 
-                   [change.name, field_change.to, path])
+    # policies is an atomic list, so skiff reports the whole list as one change
+    path := "spec.behavior.scaleUp.policies"
+    policy := change.change.changes[path].to[_]
+    policy.type == "Percent"
+    policy.value > 5
+
+    msg := sprintf("HPA '%s' has scale-up percentage %d%% which exceeds limit of 5%% (field: %s)",
+                   [change.name, policy.value, path])
 }
 
 # Deny: HPA max replicas increased too much

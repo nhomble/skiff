@@ -23,6 +23,13 @@ if ! command -v conftest &> /dev/null; then
     exit 1
 fi
 
+# Report a failed expectation; the script exits non-zero at the end
+FAILED=0
+fail() {
+    echo "❌ $1"
+    FAILED=1
+}
+
 echo "Testing skiff policy integration..."
 echo
 
@@ -33,7 +40,7 @@ EXIT_CODE=0
 if [ $EXIT_CODE -eq 1 ]; then
     echo "✅ Policy correctly caught violations"
 else
-    echo "❌ Expected policy failures but got exit code: $EXIT_CODE"
+    fail "Expected policy failures but got exit code: $EXIT_CODE"
 fi
 
 echo
@@ -44,7 +51,7 @@ EXIT_CODE=0
 if [ $EXIT_CODE -eq 1 ]; then
     echo "✅ Policy correctly caught violations"
 else
-    echo "❌ Expected policy failures but got exit code: $EXIT_CODE"
+    fail "Expected policy failures but got exit code: $EXIT_CODE"
 fi
 
 echo
@@ -55,7 +62,7 @@ EXIT_CODE=0
 if [ $EXIT_CODE -eq 0 ]; then
     echo "✅ Policy correctly passed clean diff"
 else
-    echo "❌ Expected clean pass but got exit code: $EXIT_CODE"
+    fail "Expected clean pass but got exit code: $EXIT_CODE"
 fi
 
 echo
@@ -66,7 +73,7 @@ EXIT_CODE=0
 if [ $EXIT_CODE -eq 0 ]; then
     echo "✅ Policy correctly allowed safe change"
 else
-    echo "❌ Expected policy to allow safe change but got exit code: $EXIT_CODE"
+    fail "Expected policy to allow safe change but got exit code: $EXIT_CODE"
 fi
 
 echo
@@ -77,7 +84,7 @@ EXIT_CODE=0
 if [ $EXIT_CODE -eq 0 ]; then
     echo "✅ Policy correctly warned about ConfigMap change"
 else
-    echo "❌ Expected policy to warn about ConfigMap change but got exit code: $EXIT_CODE"
+    fail "Expected policy to warn about ConfigMap change but got exit code: $EXIT_CODE"
 fi
 
 echo
@@ -88,7 +95,7 @@ EXIT_CODE=0
 if [ $EXIT_CODE -eq 1 ]; then
     echo "✅ Policy correctly caught HPA violations and warnings"
 else
-    echo "❌ Expected HPA policy violations but got exit code: $EXIT_CODE"
+    fail "Expected HPA policy violations but got exit code: $EXIT_CODE"
 fi
 
 echo
@@ -99,8 +106,24 @@ EXIT_CODE=0
 if [ $EXIT_CODE -eq 0 ]; then
     echo "✅ Policy correctly warned about Service changes"
 else
-    echo "❌ Expected Service policy warning but got exit code: $EXIT_CODE"
+    fail "Expected Service policy warning but got exit code: $EXIT_CODE"
 fi
 
 echo
+# Test 8: HPA scale-up percentage - expect failure naming the policy list
+echo "Test 8: HPA scale-up percentage - expect failure"
+EXIT_CODE=0
+OUTPUT=$(./skiff test/test-cases/hpa-before.yaml test/test-cases/hpa-after.yaml | conftest test --policy test/test-policies/hpa-policy.rego -) || EXIT_CODE=$?
+echo "$OUTPUT"
+if [ $EXIT_CODE -eq 1 ] && [[ "$OUTPUT" == *"scale-up percentage 100%"* ]]; then
+    echo "✅ Policy correctly caught HPA scale-up percentage"
+else
+    fail "Expected HPA scale-up violation but got exit code: $EXIT_CODE"
+fi
+
+echo
+if [ $FAILED -ne 0 ]; then
+    echo "Policy integration tests failed"
+    exit 1
+fi
 echo "🎯 Policy integration tests completed"
