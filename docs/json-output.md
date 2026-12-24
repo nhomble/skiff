@@ -33,4 +33,6 @@ type: reference
   and a delete has no `after`.
 - `changes`: updates only. `from` is `null` for an added field, and `to` is
   `null` for a removed one.
+  When list items repeat a key, such as two `env` entries with the same name,
+  they are compared together and the value is a list of them.
 - `namespace`: `default` when the manifest has none.

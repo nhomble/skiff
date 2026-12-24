@@ -49,6 +49,12 @@ func podSpec(containers ...interface{}) obj {
 	return obj{"template": obj{"spec": obj{"containers": list(containers)}}}
 }
 
+func finalizers(names ...interface{}) obj {
+	d := deployment(obj{})
+	d["metadata"].(obj)["finalizers"] = list(names)
+	return d
+}
+
 func TestGenerateTerraformStyle(t *testing.T) {
 	const key = "apps/v1/Deployment/ns/d"
 	const ckey = "example.com/v1/Widget/ns/w"
@@ -143,6 +149,15 @@ func TestGenerateTerraformStyle(t *testing.T) {
 			after:  widget(list{"a", "c"}),
 			want: map[string]FieldChange{
 				"spec.items": {From: list{"a", "b"}, To: list{"a", "c"}},
+			},
+		},
+		{
+			name:   "set item stops repeating",
+			key:    key,
+			before: finalizers("a", "a"),
+			after:  finalizers("a"),
+			want: map[string]FieldChange{
+				`metadata.finalizers[="a"]`: {From: list{"a", "a"}, To: "a"},
 			},
 		},
 		{

@@ -135,11 +135,17 @@ func TestPlanUpdate(t *testing.T) {
 			after:  "  containers: [{name: app, image: a, ports: [{containerPort: 80, protocol: TCP}]}]\n",
 		},
 		{
-			name:        "duplicate keys fall back to a diff without the schema",
-			before:      "  containers: [{name: app, image: a, env: [{name: A}, {name: A}]}]\n",
-			after:       "  containers: [{name: app, image: b, env: [{name: A}, {name: A}]}]\n",
+			name:   "repeated keys",
+			before: "  containers: [{name: app, image: a, env: [{name: A}, {name: A}]}]\n",
+			after:  "  containers: [{name: app, image: b, env: [{name: A}, {name: A}]}]\n",
+			want:   map[string]Op{app + ".image": OpChange},
+		},
+		{
+			name:        "wrong type falls back to a diff without the schema",
+			before:      "  containers: [{name: app, image: 1}]\n",
+			after:       "  containers: [{name: app, image: b}]\n",
 			want:        map[string]Op{app + ".image": OpChange},
-			wantWarning: "duplicate entries",
+			wantWarning: "expected string",
 		},
 	}
 	for _, tt := range tests {
@@ -176,5 +182,31 @@ func TestSecretErrorsAreRedacted(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), "12345678") {
 		t.Errorf("error leaks the Secret value: %v", err)
+	}
+}
+
+func TestReorderIgnoresRepeats(t *testing.T) {
+	named := func(names ...string) list {
+		var l list
+		for _, name := range names {
+			l = append(l, obj{"name": name})
+		}
+		return l
+	}
+	tests := []struct {
+		name          string
+		before, after list
+		want          bool
+	}{
+		{"repeat removed", named("a", "a", "b"), named("a", "b"), false},
+		{"repeat added", named("a", "b"), named("a", "b", "b"), false},
+		{"reordered", named("a", "a", "b"), named("b", "a"), true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, got := reorder(nil, tt.before, tt.after, []string{"name"}); got != tt.want {
+				t.Errorf("reordered = %v, want %v", got, tt.want)
+			}
+		})
 	}
 }

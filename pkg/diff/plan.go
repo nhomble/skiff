@@ -219,7 +219,8 @@ func reorders(b, a *typed.TypedValue, beforeObj, afterObj map[string]interface{}
 	return fields
 }
 
-// reorder compares the order of the elements present in both lists.
+// reorder compares the order of the elements present in both lists. A repeated
+// element counts once, at its first position.
 func reorder(p fieldpath.Path, before, after []interface{}, keys []string) (Field, bool) {
 	order := func(l []interface{}) []string {
 		ids := make([]string, len(l))
@@ -237,6 +238,7 @@ func reorder(p fieldpath.Path, before, after []interface{}, keys []string) (Fiel
 		for _, id := range ids {
 			if in[id] {
 				out = append(out, id)
+				delete(in, id)
 			}
 		}
 		return out

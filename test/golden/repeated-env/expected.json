@@ -1,0 +1,236 @@
+{
+  "resource_changes": {
+    "v1/Pod/default/other-field": {
+      "type": "Pod",
+      "apiVersion": "v1",
+      "namespace": "default",
+      "name": "other-field",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "other-field"
+          },
+          "spec": {
+            "containers": [
+              {
+                "env": [
+                  {
+                    "name": "MODE",
+                    "value": "slow"
+                  },
+                  {
+                    "name": "MODE",
+                    "value": "fast"
+                  }
+                ],
+                "image": "app:1",
+                "name": "app"
+              }
+            ]
+          }
+        },
+        "after": {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "other-field"
+          },
+          "spec": {
+            "containers": [
+              {
+                "env": [
+                  {
+                    "name": "MODE",
+                    "value": "slow"
+                  },
+                  {
+                    "name": "MODE",
+                    "value": "fast"
+                  }
+                ],
+                "image": "app:2",
+                "name": "app"
+              }
+            ]
+          }
+        },
+        "changes": {
+          "spec.containers[name=\"app\"].image": {
+            "from": "app:1",
+            "to": "app:2"
+          }
+        }
+      }
+    },
+    "v1/Pod/default/repeat-changed": {
+      "type": "Pod",
+      "apiVersion": "v1",
+      "namespace": "default",
+      "name": "repeat-changed",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "repeat-changed"
+          },
+          "spec": {
+            "containers": [
+              {
+                "env": [
+                  {
+                    "name": "MODE",
+                    "value": "slow"
+                  },
+                  {
+                    "name": "MODE",
+                    "value": "fast"
+                  }
+                ],
+                "image": "app:1",
+                "name": "app"
+              }
+            ]
+          }
+        },
+        "after": {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "repeat-changed"
+          },
+          "spec": {
+            "containers": [
+              {
+                "env": [
+                  {
+                    "name": "MODE",
+                    "value": "slow"
+                  },
+                  {
+                    "name": "MODE",
+                    "value": "turbo"
+                  }
+                ],
+                "image": "app:1",
+                "name": "app"
+              }
+            ]
+          }
+        },
+        "changes": {
+          "spec.containers[name=\"app\"].env[name=\"MODE\"]": {
+            "from": [
+              {
+                "name": "MODE",
+                "value": "slow"
+              },
+              {
+                "name": "MODE",
+                "value": "fast"
+              }
+            ],
+            "to": [
+              {
+                "name": "MODE",
+                "value": "slow"
+              },
+              {
+                "name": "MODE",
+                "value": "turbo"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "v1/Pod/default/repeat-removed": {
+      "type": "Pod",
+      "apiVersion": "v1",
+      "namespace": "default",
+      "name": "repeat-removed",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "repeat-removed"
+          },
+          "spec": {
+            "containers": [
+              {
+                "env": [
+                  {
+                    "name": "MODE",
+                    "value": "slow"
+                  },
+                  {
+                    "name": "MODE",
+                    "value": "fast"
+                  }
+                ],
+                "image": "app:1",
+                "name": "app"
+              }
+            ]
+          }
+        },
+        "after": {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "repeat-removed"
+          },
+          "spec": {
+            "containers": [
+              {
+                "env": [
+                  {
+                    "name": "MODE",
+                    "value": "fast"
+                  }
+                ],
+                "image": "app:1",
+                "name": "app"
+              }
+            ]
+          }
+        },
+        "changes": {
+          "spec.containers[name=\"app\"].env[name=\"MODE\"]": {
+            "from": [
+              {
+                "name": "MODE",
+                "value": "slow"
+              },
+              {
+                "name": "MODE",
+                "value": "fast"
+              }
+            ],
+            "to": null
+          },
+          "spec.containers[name=\"app\"].env[name=\"MODE\"].name": {
+            "from": null,
+            "to": "MODE"
+          },
+          "spec.containers[name=\"app\"].env[name=\"MODE\"].value": {
+            "from": null,
+            "to": "fast"
+          }
+        }
+      }
+    }
+  }
+}

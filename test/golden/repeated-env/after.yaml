@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: Pod
+metadata: {name: other-field}
+spec:
+  containers:
+  - name: app
+    image: app:2
+    env:
+    - {name: MODE, value: "slow"}
+    - {name: MODE, value: "fast"}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: repeat-changed}
+spec:
+  containers:
+  - name: app
+    image: app:1
+    env:
+    - {name: MODE, value: "slow"}
+    - {name: MODE, value: "turbo"}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: repeat-removed}
+spec:
+  containers:
+  - name: app
+    image: app:1
+    env:
+    - {name: MODE, value: "fast"}
