@@ -1,0 +1,56 @@
+{
+  "resource_changes": {
+    "v1/ConfigMap/default/old-config": {
+      "type": "ConfigMap",
+      "apiVersion": "v1",
+      "namespace": "default",
+      "name": "old-config",
+      "change": {
+        "actions": [
+          "delete"
+        ],
+        "before": {
+          "apiVersion": "v1",
+          "data": {
+            "key": "old-value"
+          },
+          "kind": "ConfigMap",
+          "metadata": {
+            "name": "old-config",
+            "namespace": "default"
+          }
+        }
+      }
+    },
+    "v1/Service/default/new-service": {
+      "type": "Service",
+      "apiVersion": "v1",
+      "namespace": "default",
+      "name": "new-service",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "metadata": {
+            "name": "new-service",
+            "namespace": "default"
+          },
+          "spec": {
+            "ports": [
+              {
+                "port": 80,
+                "targetPort": 80
+              }
+            ],
+            "selector": {
+              "app": "test-app"
+            }
+          }
+        }
+      }
+    }
+  }
+}

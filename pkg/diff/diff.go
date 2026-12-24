@@ -1,6 +1,7 @@
 package diff
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -135,6 +136,41 @@ func parseResourceKey(key string) (apiVersion, kind, namespace, name string) {
 // compareObjects diffs two objects using the schema-aware structured-merge-diff
 // comparison. It reports whether anything changed and the per-path changes.
 func compareObjects(tc managedfields.TypeConverter, beforeObj, afterObj map[string]interface{}) (map[string]FieldChange, bool, error) {
+	b, a, err := toTyped(tc, beforeObj, afterObj)
+	if err != nil {
+		return nil, false, redactError(err, beforeObj)
+	}
+	fields, err := compareTyped(b, a, beforeObj, afterObj)
+	if err != nil {
+		return nil, false, redactError(err, beforeObj)
+	}
+	if len(fields) == 0 {
+		return nil, false, nil
+	}
+	changes := make(map[string]FieldChange, len(fields))
+	for _, f := range fields {
+		changes[f.Key()] = FieldChange{From: f.From, To: f.To}
+	}
+	return changes, true, nil
+}
+
+// IsSecret reports whether obj is a core v1 Secret.
+func IsSecret(obj map[string]interface{}) bool {
+	return obj["apiVersion"] == "v1" && obj["kind"] == "Secret"
+}
+
+// redactError hides schema errors for Secrets, because they quote the
+// offending value.
+func redactError(err error, obj map[string]interface{}) error {
+	if IsSecret(obj) {
+		return errors.New("object does not match the schema (details hidden: they can contain Secret values)")
+	}
+	return err
+}
+
+// toTyped converts both objects with the schema, or with deduced types when
+// the schema does not know the kind.
+func toTyped(tc managedfields.TypeConverter, beforeObj, afterObj map[string]interface{}) (*typed.TypedValue, *typed.TypedValue, error) {
 	b, err := tc.ObjectToTyped(&unstructured.Unstructured{Object: beforeObj})
 	var a *typed.TypedValue
 	if err == nil {
@@ -142,42 +178,39 @@ func compareObjects(tc managedfields.TypeConverter, beforeObj, afterObj map[stri
 	}
 	if err != nil {
 		if !strings.Contains(err.Error(), "no corresponding type") {
-			return nil, false, err
+			return nil, nil, err
 		}
 		// Unknown kind (e.g. CRD): diff with deduced types, lists are atomic.
 		b, err = typed.DeducedParseableType.FromUnstructured(beforeObj)
 		if err != nil {
-			return nil, false, err
+			return nil, nil, err
 		}
 		a, err = typed.DeducedParseableType.FromUnstructured(afterObj)
 		if err != nil {
-			return nil, false, err
+			return nil, nil, err
 		}
 	}
+	return b, a, nil
+}
 
+// compareTyped returns the changed leaf fields between two typed objects.
+func compareTyped(b, a *typed.TypedValue, beforeObj, afterObj map[string]interface{}) ([]Field, error) {
 	cmpResult, err := b.Compare(a)
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 
-	added := cmpResult.Added.Leaves()
-	removed := cmpResult.Removed.Leaves()
-	modified := cmpResult.Modified.Leaves()
-	if added.Empty() && removed.Empty() && modified.Empty() {
-		return nil, false, nil
-	}
-
-	changes := make(map[string]FieldChange)
-	added.Iterate(func(p fieldpath.Path) {
-		changes[pathKey(p)] = FieldChange{From: nil, To: valueAt(afterObj, p)}
+	var fields []Field
+	cmpResult.Added.Leaves().Iterate(func(p fieldpath.Path) {
+		fields = append(fields, Field{Path: p.Copy(), Op: OpAdd, To: valueAt(afterObj, p)})
 	})
-	removed.Iterate(func(p fieldpath.Path) {
-		changes[pathKey(p)] = FieldChange{From: valueAt(beforeObj, p), To: nil}
+	cmpResult.Removed.Leaves().Iterate(func(p fieldpath.Path) {
+		fields = append(fields, Field{Path: p.Copy(), Op: OpRemove, From: valueAt(beforeObj, p)})
 	})
-	modified.Iterate(func(p fieldpath.Path) {
-		changes[pathKey(p)] = FieldChange{From: valueAt(beforeObj, p), To: valueAt(afterObj, p)}
+	cmpResult.Modified.Leaves().Iterate(func(p fieldpath.Path) {
+		fields = append(fields, Field{Path: p.Copy(), Op: OpChange, From: valueAt(beforeObj, p), To: valueAt(afterObj, p)})
 	})
-	return changes, true, nil
+	return fields, nil
 }
 
 func pathKey(p fieldpath.Path) string {
