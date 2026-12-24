@@ -12,8 +12,8 @@ else
 endif
 
 # Use simple name for native build
-ifeq ($(GOOS),$(shell go env GOOS))
-ifeq ($(GOARCH),$(shell go env GOARCH))
+ifeq ($(GOOS),$(shell go env GOHOSTOS))
+ifeq ($(GOARCH),$(shell go env GOHOSTARCH))
     OUTPUT = $(PROG)
 endif
 endif
