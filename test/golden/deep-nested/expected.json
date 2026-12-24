@@ -1,0 +1,223 @@
+{
+  "resource_changes": {
+    "networking.istio.io/v1beta1/VirtualService/default/reviews": {
+      "type": "VirtualService",
+      "apiVersion": "networking.istio.io/v1beta1",
+      "namespace": "default",
+      "name": "reviews",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "apiVersion": "networking.istio.io/v1beta1",
+          "kind": "VirtualService",
+          "metadata": {
+            "name": "reviews",
+            "namespace": "default"
+          },
+          "spec": {
+            "hosts": [
+              "reviews"
+            ],
+            "http": [
+              {
+                "match": [
+                  {
+                    "headers": {
+                      "end-user": {
+                        "exact": "jason"
+                      }
+                    }
+                  }
+                ],
+                "route": [
+                  {
+                    "destination": {
+                      "host": "reviews",
+                      "subset": "v2"
+                    }
+                  }
+                ]
+              },
+              {
+                "route": [
+                  {
+                    "destination": {
+                      "host": "reviews",
+                      "subset": "v1"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "after": {
+          "apiVersion": "networking.istio.io/v1beta1",
+          "kind": "VirtualService",
+          "metadata": {
+            "name": "reviews",
+            "namespace": "default"
+          },
+          "spec": {
+            "hosts": [
+              "reviews"
+            ],
+            "http": [
+              {
+                "fault": {
+                  "delay": {
+                    "fixedDelay": "5s",
+                    "percentage": {
+                      "value": 0.1
+                    }
+                  }
+                },
+                "match": [
+                  {
+                    "headers": {
+                      "end-user": {
+                        "exact": "jason"
+                      }
+                    }
+                  }
+                ],
+                "route": [
+                  {
+                    "destination": {
+                      "host": "reviews",
+                      "subset": "v2"
+                    }
+                  }
+                ]
+              },
+              {
+                "match": [
+                  {
+                    "headers": {
+                      "end-user": {
+                        "exact": "admin"
+                      }
+                    }
+                  }
+                ],
+                "route": [
+                  {
+                    "destination": {
+                      "host": "reviews",
+                      "subset": "v3"
+                    }
+                  }
+                ]
+              },
+              {
+                "route": [
+                  {
+                    "destination": {
+                      "host": "reviews",
+                      "subset": "v1"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changes": {
+          "spec.http": {
+            "from": [
+              {
+                "match": [
+                  {
+                    "headers": {
+                      "end-user": {
+                        "exact": "jason"
+                      }
+                    }
+                  }
+                ],
+                "route": [
+                  {
+                    "destination": {
+                      "host": "reviews",
+                      "subset": "v2"
+                    }
+                  }
+                ]
+              },
+              {
+                "route": [
+                  {
+                    "destination": {
+                      "host": "reviews",
+                      "subset": "v1"
+                    }
+                  }
+                ]
+              }
+            ],
+            "to": [
+              {
+                "fault": {
+                  "delay": {
+                    "fixedDelay": "5s",
+                    "percentage": {
+                      "value": 0.1
+                    }
+                  }
+                },
+                "match": [
+                  {
+                    "headers": {
+                      "end-user": {
+                        "exact": "jason"
+                      }
+                    }
+                  }
+                ],
+                "route": [
+                  {
+                    "destination": {
+                      "host": "reviews",
+                      "subset": "v2"
+                    }
+                  }
+                ]
+              },
+              {
+                "match": [
+                  {
+                    "headers": {
+                      "end-user": {
+                        "exact": "admin"
+                      }
+                    }
+                  }
+                ],
+                "route": [
+                  {
+                    "destination": {
+                      "host": "reviews",
+                      "subset": "v3"
+                    }
+                  }
+                ]
+              },
+              {
+                "route": [
+                  {
+                    "destination": {
+                      "host": "reviews",
+                      "subset": "v1"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

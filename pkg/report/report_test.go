@@ -35,7 +35,7 @@ func render(t *testing.T, before, after string) string {
 
 func fixture(t *testing.T, name string) string {
 	t.Helper()
-	data, err := os.ReadFile("../../test/test-cases/" + name)
+	data, err := os.ReadFile("../../examples/html-report/" + name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ func TestValuesAreEscaped(t *testing.T) {
 }
 
 func TestSelfContained(t *testing.T) {
-	out := render(t, fixture(t, "report-before.yaml"), fixture(t, "report-after.yaml"))
+	out := render(t, fixture(t, "before.yaml"), fixture(t, "after.yaml"))
 	if m := regexp.MustCompile(`(?i)<(link|script|img|iframe)[^>]*(src|href)="(?:[^d]|d[^a])[^"]*"|@import|url\("?(?:[^"d]|d[^a])`).FindString(out); m != "" {
 		t.Errorf("external reference: %s", m)
 	}
@@ -109,7 +109,7 @@ func TestSelfContained(t *testing.T) {
 			t.Errorf("inline asset does not match its CSP hash: %.60s", m[1])
 		}
 	}
-	if out != render(t, fixture(t, "report-before.yaml"), fixture(t, "report-after.yaml")) {
+	if out != render(t, fixture(t, "before.yaml"), fixture(t, "after.yaml")) {
 		t.Error("output is not deterministic")
 	}
 }
@@ -125,7 +125,7 @@ func TestServerWrittenFields(t *testing.T) {
 }
 
 func TestIdentical(t *testing.T) {
-	in := fixture(t, "report-before.yaml")
+	in := fixture(t, "before.yaml")
 	if out := render(t, in, in); !strings.Contains(out, "No changes</h1>") || strings.Contains(out, "<details") {
 		t.Error("identical inputs should show only No changes")
 	}

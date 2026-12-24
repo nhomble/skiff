@@ -1,7 +1,6 @@
 package main
 
-import future.keywords.contains
-import future.keywords.if
+import rego.v1
 
 # Policy: Deployments should not have more than 1 replica
 # This demonstrates how to write policies against skiff flat diff output

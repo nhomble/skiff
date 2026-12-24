@@ -1,7 +1,37 @@
 package main
 
-import future.keywords.contains
-import future.keywords.if
+import rego.v1
+
+# Deny: HPA maxReplicas > 12
+deny contains msg if {
+    change := input.resource_changes[_]
+    change.type == "HorizontalPodAutoscaler"
+    change.change.actions[_] in ["create", "update"]
+    
+    maxReplicas := change.change.after.spec.maxReplicas
+    maxReplicas > 12
+    
+    msg := sprintf("HPA '%s' in namespace '%s' has maxReplicas %d, which exceeds the limit of 12", 
+                   [change.name, change.namespace, maxReplicas])
+}
+
+# Warn: HPA behavior added
+warn contains msg if {
+    change := input.resource_changes[_]
+    change.type == "HorizontalPodAutoscaler"
+    change.change.actions[_] == "update"
+    
+    # Check if any behavior fields were added using changes
+    behavior_changes := [path |
+        some path, field_change in change.change.changes
+        startswith(path, "spec.behavior.")
+        field_change.from == null  # Field was added
+    ]
+    count(behavior_changes) > 0
+    
+    msg := sprintf("HPA '%s' in namespace '%s' has %d new scaling behavior field(s)", 
+                   [change.name, change.namespace, count(behavior_changes)])
+}
 
 # Deny: HPA scale-up percentage > 5%
 deny contains msg if {

@@ -5,13 +5,13 @@ structured kubernetes diff
 ## Usage
 
 ```sh
-skiff test/test-cases/before.yaml test/test-cases/after.yaml
+skiff before.yaml after.yaml
 ```
 
 or with image
 
 ```sh
-docker run --rm -v $(pwd):/app -w /app skiff:latest test/test-cases/before.yaml test/test-cases/after.yaml
+docker run --rm -v $(pwd):/app -w /app skiff:latest before.yaml after.yaml
 ```
 
 Inputs can be multi-document YAML, JSON, or a `kind: List` as written by
@@ -99,13 +99,33 @@ skiff --schema schema.json before.yaml after.yaml
 
 Refresh the embedded schema with `make schema K8S_VERSION=v1.38.0`.
 
+## Examples
+
+Each folder in [`examples`](examples) has a `run.sh` that also runs in CI:
+
+- [`html-report`](examples/html-report): write a self-contained HTML report.
+- [`policy`](examples/policy): block changes with Rego policies and conftest.
+- [`helm`](examples/helm): compare two renderings of a Helm chart.
+
+`make examples` runs them all. It needs `conftest`, `helm` and `jq`.
+
+## Tests
+
+`make test/unit` runs the Go tests. Each folder in [`test/golden`](test/golden)
+holds `before.yaml`, `after.yaml` and the exact JSON output, `expected.json`.
+After an intended output change, rewrite them and review the diff:
+
+```sh
+go test ./pkg/diff -run TestGolden -update
+```
+
 ## Download
 
 From [docker hub](https://hub.docker.com/r/hombro/skiff)
 
 From [releases](https://github.com/nhomble/skiff/releases)
 
-## Example
+## Example output
 
 ```
 {

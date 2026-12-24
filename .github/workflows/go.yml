@@ -37,17 +37,6 @@ jobs:
         name: skiff-binary
         path: skiff
 
-    - name: Generate sample report
-      run: |-
-        make report
-
-    - name: Upload sample report
-      uses: actions/upload-artifact@v7
-      with:
-        path: skiff-report.html
-        archive: false # a single HTML file, not a zip
-        if-no-files-found: error
-
   integration-test:
     runs-on: ubuntu-latest
     needs: build
@@ -66,7 +55,14 @@ jobs:
           name: skiff-binary
           path: . # Download to the root of the workspace
 
-      - name: Run Integration Tests
+      - name: Run examples
         run: |-
           chmod +x ./skiff
-          ./test/test-policies/test-policy.sh
+          for example in examples/*/run.sh; do echo "== $example"; "$example"; done
+
+      - name: Upload sample report
+        uses: actions/upload-artifact@v7
+        with:
+          path: skiff-report.html
+          archive: false # a single HTML file, not a zip
+          if-no-files-found: error

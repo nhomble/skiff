@@ -3,7 +3,9 @@ package diff
 import (
 	"bytes"
 	"encoding/json"
+	"flag"
 	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -20,20 +22,26 @@ func parse(t *testing.T, text string) map[string]map[string]interface{} {
 	return objects
 }
 
-// The JSON output is an interface for policies, so it must stay byte-identical.
-func TestJSONGolden(t *testing.T) {
-	for _, name := range []string{"mixed-changes", "hpa", "complex-nested", "create-delete"} {
-		t.Run(name, func(t *testing.T) {
-			read := func(path string) string {
-				data, err := os.ReadFile(path)
+var update = flag.Bool("update", false, "rewrite expected.json in test/golden")
+
+// Each directory in test/golden holds before.yaml, after.yaml and the exact
+// JSON output for them. The JSON output is an interface for policies, so a
+// difference is a breaking change unless it is intended.
+func TestGolden(t *testing.T) {
+	cases, err := filepath.Glob("../../test/golden/*")
+	if err != nil || len(cases) == 0 {
+		t.Fatalf("no golden cases found: %v", err)
+	}
+	for _, dir := range cases {
+		t.Run(filepath.Base(dir), func(t *testing.T) {
+			load := func(name string) map[string]map[string]interface{} {
+				objects, _, err := k8s.Load(filepath.Join(dir, name))
 				if err != nil {
 					t.Fatal(err)
 				}
-				return string(data)
+				return objects
 			}
-			res, err := GenerateTerraformStyle(
-				parse(t, read("../../test/test-cases/"+name+"-before.yaml")),
-				parse(t, read("../../test/test-cases/"+name+"-after.yaml")), testTC(t))
+			res, err := GenerateTerraformStyle(load("before.yaml"), load("after.yaml"), testTC(t))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -43,7 +51,17 @@ func TestJSONGolden(t *testing.T) {
 			if err := enc.Encode(res); err != nil {
 				t.Fatal(err)
 			}
-			if want := read("../../test/golden/" + name + ".json"); got.String() != want {
+			expected := filepath.Join(dir, "expected.json")
+			if *update {
+				if err := os.WriteFile(expected, got.Bytes(), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			want, err := os.ReadFile(expected)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(got.Bytes(), want) {
 				t.Errorf("JSON output changed\n got: %s\nwant: %s", got.String(), want)
 			}
 		})
