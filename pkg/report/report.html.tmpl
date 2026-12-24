@@ -32,34 +32,47 @@
 </ul>
 {{- end}}
 {{- if .Rows}}
-<form id="toolbar" hidden>
-  <div class="actions" role="group" aria-label="Action">
-    <button type="button" data-filter-action="create" aria-pressed="false">Add</button>
-    <button type="button" data-filter-action="update" aria-pressed="false">Change</button>
-    <button type="button" data-filter-action="delete" aria-pressed="false">Destroy</button>
-  </div>
-  <label>Kind
-    <select id="kind"><option value="*">All</option>{{range .Kinds}}<option value="{{.}}">{{.}}</option>{{end}}</select>
-  </label>
-  <label>Namespace
-    <select id="namespace"><option value="*">All</option>{{range .Namespaces}}<option value="{{.}}">{{if .}}{{.}}{{else}}not set{{end}}</option>{{end}}</select>
-  </label>
-  <label>Resource name
+<div class="layout">
+<button type="button" id="toggle" aria-expanded="false" aria-controls="filters" hidden>Filters</button>
+<form id="filters" aria-label="Filters" hidden>
+  <label class="search">Resource name
     <input id="name" type="search" autocomplete="off" spellcheck="false">
   </label>
-  <label class="grow">Field path or value
+  <label class="search">Field path or value
     <input id="field" type="search" autocomplete="off" spellcheck="false" placeholder="image">
   </label>
+  <fieldset>
+    <legend>Action</legend>
+    <label class="option create"><input type="checkbox" name="action" value="create" autocomplete="off"> <span class="label"><span class="symbol" aria-hidden="true">+</span> Add</span> <span class="n"></span></label>
+    <label class="option update"><input type="checkbox" name="action" value="update" autocomplete="off"> <span class="label"><span class="symbol" aria-hidden="true">~</span> Change</span> <span class="n"></span></label>
+    <label class="option delete"><input type="checkbox" name="action" value="delete" autocomplete="off"> <span class="label"><span class="symbol" aria-hidden="true">−</span> Destroy</span> <span class="n"></span></label>
+  </fieldset>
+  <fieldset>
+    <legend>Kind</legend>
+    {{- range .Kinds}}
+    <label class="option"><input type="checkbox" name="kind" value="{{.}}" autocomplete="off"> <span class="label">{{.}}</span> <span class="n"></span></label>
+    {{- end}}
+  </fieldset>
+  <fieldset>
+    <legend>Namespace</legend>
+    {{- range .Namespaces}}
+    <label class="option"><input type="checkbox" name="namespace" value="{{.}}" autocomplete="off"> <span class="label">{{if .}}{{.}}{{else}}<i>not set</i>{{end}}</span> <span class="n"></span></label>
+    {{- end}}
+  </fieldset>
   {{- if .ServerFields}}
-  <label class="check"><input id="server" type="checkbox" autocomplete="off"> Show server-written fields ({{.ServerFields}})</label>
+  <fieldset>
+    <legend>Display</legend>
+    <label class="option"><input id="server" type="checkbox" autocomplete="off"> <span class="label">Show server-written fields</span> <span class="n">{{.ServerFields}}</span></label>
+  </fieldset>
   {{- end}}
-  <div class="status">
-    <output id="count"></output>
-    <button type="button" id="clear" hidden>Clear filters</button>
-    <button type="button" id="expand">Expand all</button>
-    <button type="button" id="collapse">Collapse all</button>
-  </div>
 </form>
+<div class="results">
+<div id="bar" hidden>
+  <output id="count"></output>
+  <button type="button" id="clear" hidden>Clear filters</button>
+  <button type="button" id="expand">Expand all</button>
+  <button type="button" id="collapse">Collapse all</button>
+</div>
 <main>
   {{- range .Rows}}
   <details class="resource {{.Action}}{{if .ServerOnly}} server{{end}}" data-action="{{.Action}}" data-kind="{{.Kind}}" data-namespace="{{.Namespace}}" data-name="{{.Name}}">
@@ -91,6 +104,8 @@
   {{- end}}
   <p id="empty" hidden>No resources match these filters.</p>
 </main>
+</div>
+</div>
 <script>{{.JS}}</script>
 {{- end}}
 </body>

@@ -114,7 +114,7 @@ func TestSelfContained(t *testing.T) {
 func TestServerWrittenFields(t *testing.T) {
 	const cm = "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: a%s}\n"
 	out := render(t, strings.Replace(cm, "%s", "", 1), strings.Replace(cm, "%s", `, uid: u, resourceVersion: "5"`, 1))
-	for _, want := range []string{"No changes</h1>", "1 more resource differs only", `class="resource update server"`, "Show server-written fields (2)"} {
+	for _, want := range []string{"No changes</h1>", "1 more resource differs only", `class="resource update server"`, `Show server-written fields</span> <span class="n">2<`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q", want)
 		}
@@ -135,5 +135,18 @@ func TestDiffLines(t *testing.T) {
 	}
 	if s := strings.Join(got, "|"); s != " ⋯| 4| 5| 6|-old|+new| 8" {
 		t.Errorf("got %s", s)
+	}
+}
+
+// The script and the template are separate files, so check that they agree.
+func TestScriptIDsExist(t *testing.T) {
+	ids := regexp.MustCompile(`\$\("([^"]+)"\)`).FindAllStringSubmatch(js, -1)
+	if len(ids) == 0 {
+		t.Fatal("no element lookups found in report.js")
+	}
+	for _, m := range ids {
+		if !strings.Contains(pageTemplate, `id="`+m[1]+`"`) {
+			t.Errorf("report.js uses #%s, which is not in the template", m[1])
+		}
 	}
 }
