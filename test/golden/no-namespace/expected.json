@@ -1,0 +1,41 @@
+{
+  "resource_changes": {
+    "v1/ConfigMap/default/no-namespace-config": {
+      "type": "ConfigMap",
+      "apiVersion": "v1",
+      "namespace": "default",
+      "name": "no-namespace-config",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "apiVersion": "v1",
+          "data": {
+            "key": "value"
+          },
+          "kind": "ConfigMap",
+          "metadata": {
+            "name": "no-namespace-config"
+          }
+        },
+        "after": {
+          "apiVersion": "v1",
+          "data": {
+            "key": "updated-value"
+          },
+          "kind": "ConfigMap",
+          "metadata": {
+            "name": "no-namespace-config"
+          }
+        },
+        "changes": {
+          "data.key": {
+            "from": "value",
+            "to": "updated-value"
+          }
+        }
+      }
+    }
+  }
+}

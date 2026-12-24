@@ -1,0 +1,132 @@
+{
+  "resource_changes": {
+    "v1/Service/default/complex-service": {
+      "type": "Service",
+      "apiVersion": "v1",
+      "namespace": "default",
+      "name": "complex-service",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "metadata": {
+            "annotations": {
+              "service.beta.kubernetes.io/aws-load-balancer-type": "nlb"
+            },
+            "name": "complex-service",
+            "namespace": "default"
+          },
+          "spec": {
+            "ports": [
+              {
+                "name": "http",
+                "port": 80,
+                "protocol": "TCP",
+                "targetPort": 8080
+              },
+              {
+                "name": "https",
+                "port": 443,
+                "protocol": "TCP",
+                "targetPort": 8443
+              }
+            ],
+            "selector": {
+              "app": "web-app"
+            },
+            "type": "LoadBalancer"
+          }
+        },
+        "after": {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "metadata": {
+            "annotations": {
+              "service.beta.kubernetes.io/aws-load-balancer-backend-protocol": "tcp",
+              "service.beta.kubernetes.io/aws-load-balancer-cross-zone-load-balancing-enabled": "true",
+              "service.beta.kubernetes.io/aws-load-balancer-type": "nlb"
+            },
+            "name": "complex-service",
+            "namespace": "default"
+          },
+          "spec": {
+            "loadBalancerSourceRanges": [
+              "10.0.0.0/8",
+              "172.16.0.0/12"
+            ],
+            "ports": [
+              {
+                "name": "http",
+                "port": 80,
+                "protocol": "TCP",
+                "targetPort": 8080
+              },
+              {
+                "name": "https",
+                "port": 443,
+                "protocol": "TCP",
+                "targetPort": 8443
+              },
+              {
+                "name": "metrics",
+                "port": 9090,
+                "protocol": "TCP",
+                "targetPort": 9090
+              }
+            ],
+            "selector": {
+              "app": "web-app",
+              "version": "v2"
+            },
+            "type": "LoadBalancer"
+          }
+        },
+        "changes": {
+          "metadata.annotations.service.beta.kubernetes.io/aws-load-balancer-backend-protocol": {
+            "from": null,
+            "to": "tcp"
+          },
+          "metadata.annotations.service.beta.kubernetes.io/aws-load-balancer-cross-zone-load-balancing-enabled": {
+            "from": null,
+            "to": "true"
+          },
+          "spec.loadBalancerSourceRanges": {
+            "from": null,
+            "to": [
+              "10.0.0.0/8",
+              "172.16.0.0/12"
+            ]
+          },
+          "spec.ports[port=9090,protocol=\"TCP\"].name": {
+            "from": null,
+            "to": "metrics"
+          },
+          "spec.ports[port=9090,protocol=\"TCP\"].port": {
+            "from": null,
+            "to": 9090
+          },
+          "spec.ports[port=9090,protocol=\"TCP\"].protocol": {
+            "from": null,
+            "to": "TCP"
+          },
+          "spec.ports[port=9090,protocol=\"TCP\"].targetPort": {
+            "from": null,
+            "to": 9090
+          },
+          "spec.selector": {
+            "from": {
+              "app": "web-app"
+            },
+            "to": {
+              "app": "web-app",
+              "version": "v2"
+            }
+          }
+        }
+      }
+    }
+  }
+}

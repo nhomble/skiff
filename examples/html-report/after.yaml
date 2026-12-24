@@ -1,0 +1,110 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: shop
+spec:
+  replicas: 5
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      initContainers:
+      - name: warm-cache
+        image: registry.example.com/shop/warm-cache:1.8.0
+      - name: migrate
+        image: registry.example.com/shop/migrate:1.8.0
+      containers:
+      - name: proxy
+        image: registry.example.com/platform/proxy:2.3.0
+      - name: web
+        image: registry.example.com/shop/web:1.9.0
+        args: ["--port=8080", "--log-level=debug"]
+        env:
+        - {name: FEATURE_CHECKOUT, value: "true"}
+        - {name: LOG_FORMAT, value: json}
+        - {name: REGION, value: eu-west-1}
+        ports:
+        - {containerPort: 8080, protocol: TCP}
+        volumeMounts:
+        - {name: tmp, mountPath: /tmp}
+        - {name: config, mountPath: /etc/web}
+      volumes:
+      - name: tmp
+        emptyDir: {}
+      - name: config
+        configMap: {name: web-config}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: web-config, namespace: shop}
+data:
+  banner.html: "<script>alert('sale')</script>"
+  nginx.conf: |
+    worker_processes auto;
+    events { worker_connections 1024; }
+    http {
+      server_tokens off;
+      keepalive_timeout 65;
+      client_max_body_size 8m;
+      server {
+        listen 8080;
+        location / { proxy_pass http://127.0.0.1:3000; }
+        location /healthz { return 200; }
+      }
+    }
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: web-credentials
+  namespace: shop
+type: Opaque
+data:
+  db-password: U0VOVElORUwtbmV3LXBhc3N3b3Jk
+  session-key: U0VOVElORUwtc2Vzc2lvbg==
+stringData:
+  api-token: SENTINEL-api-token
+---
+apiVersion: v1
+kind: Service
+metadata: {name: web, namespace: shop}
+spec:
+  selector: {app: web}
+  ports:
+  - {port: 80, targetPort: 8080}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: web, namespace: shop}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}
+  minReplicas: 5
+  maxReplicas: 12
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: web-reader}
+rules:
+- apiGroups: [""]
+  resources: ["configmaps"]
+  verbs: ["get", "list"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: worker, namespace: jobs}
+spec:
+  selector:
+    matchLabels: {app: worker}
+  template:
+    metadata:
+      labels: {app: worker}
+    spec:
+      containers:
+      - name: worker
+        image: registry.example.com/shop/worker:1.9.0
+        env:
+        - {name: QUEUE, value: default}
+        - {name: QUEUE, value: bulk}

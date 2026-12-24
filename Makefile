@@ -18,7 +18,7 @@ ifeq ($(GOARCH),$(shell go env GOARCH))
 endif
 endif
 
-.PHONY: build image test/unit clean install fmt help test/policy test benchmark example demo build-all
+.PHONY: build image test/unit clean fmt examples report test
 
 all: build
 
@@ -37,14 +37,15 @@ clean:
 test/unit:
 	go test ./...
 
-test/policy: build
-	./test/test-policies/test-policy.sh
+# Runs every example. Needs conftest, helm and jq.
+examples: build
+	set -e; for example in examples/*/run.sh; do echo "== $$example"; $$example; done
 
-test: build test/unit test/policy
+test: build test/unit examples
 	@echo "All tests passed"
 
-benchmark: build
-	./test/performance/benchmark.sh
+report: build
+	./examples/html-report/run.sh
 
 K8S_VERSION ?= v1.38.0
 

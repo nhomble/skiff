@@ -1,0 +1,164 @@
+{
+  "resource_changes": {
+    "autoscaling/v2/HorizontalPodAutoscaler/default/web-app-hpa": {
+      "type": "HorizontalPodAutoscaler",
+      "apiVersion": "autoscaling/v2",
+      "namespace": "default",
+      "name": "web-app-hpa",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "apiVersion": "autoscaling/v2",
+          "kind": "HorizontalPodAutoscaler",
+          "metadata": {
+            "name": "web-app-hpa",
+            "namespace": "default"
+          },
+          "spec": {
+            "maxReplicas": 10,
+            "metrics": [
+              {
+                "resource": {
+                  "name": "cpu",
+                  "target": {
+                    "averageUtilization": 70,
+                    "type": "Utilization"
+                  }
+                },
+                "type": "Resource"
+              },
+              {
+                "resource": {
+                  "name": "memory",
+                  "target": {
+                    "averageUtilization": 80,
+                    "type": "Utilization"
+                  }
+                },
+                "type": "Resource"
+              }
+            ],
+            "minReplicas": 2,
+            "scaleTargetRef": {
+              "apiVersion": "apps/v1",
+              "kind": "Deployment",
+              "name": "web-app"
+            }
+          }
+        },
+        "after": {
+          "apiVersion": "autoscaling/v2",
+          "kind": "HorizontalPodAutoscaler",
+          "metadata": {
+            "name": "web-app-hpa",
+            "namespace": "default"
+          },
+          "spec": {
+            "behavior": {
+              "scaleDown": {
+                "policies": [
+                  {
+                    "periodSeconds": 60,
+                    "type": "Percent",
+                    "value": 10
+                  }
+                ],
+                "stabilizationWindowSeconds": 300
+              },
+              "scaleUp": {
+                "policies": [
+                  {
+                    "periodSeconds": 15,
+                    "type": "Percent",
+                    "value": 100
+                  },
+                  {
+                    "periodSeconds": 15,
+                    "type": "Pods",
+                    "value": 4
+                  }
+                ],
+                "selectPolicy": "Max",
+                "stabilizationWindowSeconds": 300
+              }
+            },
+            "maxReplicas": 15,
+            "metrics": [
+              {
+                "resource": {
+                  "name": "cpu",
+                  "target": {
+                    "averageUtilization": 70,
+                    "type": "Utilization"
+                  }
+                },
+                "type": "Resource"
+              },
+              {
+                "resource": {
+                  "name": "memory",
+                  "target": {
+                    "averageUtilization": 80,
+                    "type": "Utilization"
+                  }
+                },
+                "type": "Resource"
+              }
+            ],
+            "minReplicas": 2,
+            "scaleTargetRef": {
+              "apiVersion": "apps/v1",
+              "kind": "Deployment",
+              "name": "web-app"
+            }
+          }
+        },
+        "changes": {
+          "spec.behavior.scaleDown.policies": {
+            "from": null,
+            "to": [
+              {
+                "periodSeconds": 60,
+                "type": "Percent",
+                "value": 10
+              }
+            ]
+          },
+          "spec.behavior.scaleDown.stabilizationWindowSeconds": {
+            "from": null,
+            "to": 300
+          },
+          "spec.behavior.scaleUp.policies": {
+            "from": null,
+            "to": [
+              {
+                "periodSeconds": 15,
+                "type": "Percent",
+                "value": 100
+              },
+              {
+                "periodSeconds": 15,
+                "type": "Pods",
+                "value": 4
+              }
+            ]
+          },
+          "spec.behavior.scaleUp.selectPolicy": {
+            "from": null,
+            "to": "Max"
+          },
+          "spec.behavior.scaleUp.stabilizationWindowSeconds": {
+            "from": null,
+            "to": 300
+          },
+          "spec.maxReplicas": {
+            "from": 10,
+            "to": 15
+          }
+        }
+      }
+    }
+  }
+}

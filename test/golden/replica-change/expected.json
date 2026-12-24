@@ -1,0 +1,83 @@
+{
+  "resource_changes": {
+    "apps/v1/Deployment/default/test-app": {
+      "type": "Deployment",
+      "apiVersion": "apps/v1",
+      "namespace": "default",
+      "name": "test-app",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "metadata": {
+            "name": "test-app",
+            "namespace": "default"
+          },
+          "spec": {
+            "replicas": 2,
+            "selector": {
+              "matchLabels": {
+                "app": "test-app"
+              }
+            },
+            "template": {
+              "metadata": {
+                "labels": {
+                  "app": "test-app"
+                }
+              },
+              "spec": {
+                "containers": [
+                  {
+                    "image": "nginx:1.20",
+                    "name": "app"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "after": {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "metadata": {
+            "name": "test-app",
+            "namespace": "default"
+          },
+          "spec": {
+            "replicas": 5,
+            "selector": {
+              "matchLabels": {
+                "app": "test-app"
+              }
+            },
+            "template": {
+              "metadata": {
+                "labels": {
+                  "app": "test-app"
+                }
+              },
+              "spec": {
+                "containers": [
+                  {
+                    "image": "nginx:1.20",
+                    "name": "app"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "changes": {
+          "spec.replicas": {
+            "from": 2,
+            "to": 5
+          }
+        }
+      }
+    }
+  }
+}

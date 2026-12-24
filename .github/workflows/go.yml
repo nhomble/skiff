@@ -55,7 +55,7 @@ jobs:
           name: skiff-binary
           path: . # Download to the root of the workspace
 
-      - name: Run Integration Tests
+      - name: Run examples
         run: |-
           chmod +x ./skiff
-          ./test/test-policies/test-policy.sh
+          for example in examples/*/run.sh; do echo "== $example"; "$example"; done

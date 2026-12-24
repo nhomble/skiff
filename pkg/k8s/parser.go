@@ -12,7 +12,15 @@ import (
 // ParseYAMLStream parses a multi-document YAML stream and returns a map of K8s objects
 // keyed by their unique identifier (apiVersion/kind/namespace/name)
 func ParseYAMLStream(reader io.Reader) (map[string]map[string]interface{}, error) {
+	objects, _, err := ParseYAMLStreamDuplicates(reader)
+	return objects, err
+}
+
+// ParseYAMLStreamDuplicates is ParseYAMLStream that also returns the keys that
+// appeared more than once. The last object with a key wins.
+func ParseYAMLStreamDuplicates(reader io.Reader) (map[string]map[string]interface{}, []string, error) {
 	objects := make(map[string]map[string]interface{})
+	var duplicates []string
 	decoder := yaml.NewYAMLOrJSONDecoder(reader, 4096)
 
 	for {
@@ -22,7 +30,7 @@ func ParseYAMLStream(reader io.Reader) (map[string]map[string]interface{}, error
 			break
 		}
 		if err != nil {
-			return nil, fmt.Errorf("failed to decode YAML document: %w", err)
+			return nil, nil, fmt.Errorf("failed to decode YAML document: %w", err)
 		}
 
 		if len(raw) == 0 {
@@ -32,21 +40,53 @@ func ParseYAMLStream(reader io.Reader) (map[string]map[string]interface{}, error
 		// utiljson keeps integers as int64, the unstructured convention.
 		var obj map[string]interface{}
 		if err := utiljson.Unmarshal(raw, &obj); err != nil {
-			return nil, fmt.Errorf("failed to decode YAML document: %w", err)
+			return nil, nil, fmt.Errorf("failed to decode YAML document: %w", err)
 		}
 
-		if len(obj) == 0 {
-			continue
-		}
-
-		key, err := GenerateObjectKey(obj)
+		items, err := expandList(obj)
 		if err != nil {
-			return nil, fmt.Errorf("failed to generate object key: %w", err)
+			return nil, nil, err
 		}
-
-		objects[key] = obj
+		for _, item := range items {
+			if len(item) == 0 {
+				continue
+			}
+			key, err := GenerateObjectKey(item)
+			if err != nil {
+				return nil, nil, fmt.Errorf("not a Kubernetes object: %w", err)
+			}
+			if _, seen := objects[key]; seen {
+				duplicates = append(duplicates, key)
+			}
+			objects[key] = item
+		}
 	}
 
+	return objects, duplicates, nil
+}
+
+// expandList returns the items of a v1 List (kubectl get -o yaml), including
+// nested lists. Any other object is returned as is.
+func expandList(obj map[string]interface{}) ([]map[string]interface{}, error) {
+	if obj["apiVersion"] != "v1" || obj["kind"] != "List" {
+		return []map[string]interface{}{obj}, nil
+	}
+	raw, ok := obj["items"].([]interface{})
+	if !ok && obj["items"] != nil {
+		return nil, fmt.Errorf("invalid List: items is not a list")
+	}
+	var objects []map[string]interface{}
+	for i, el := range raw {
+		item, ok := el.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("invalid List: items[%d] is not an object", i)
+		}
+		expanded, err := expandList(item)
+		if err != nil {
+			return nil, err
+		}
+		objects = append(objects, expanded...)
+	}
 	return objects, nil
 }
 

@@ -8,17 +8,23 @@ import (
 
 	"skiff/pkg/diff"
 	"skiff/pkg/k8s"
+	"skiff/pkg/report"
 )
 
 func main() {
 	schemaPath := flag.String("schema", "", "OpenAPI v2 schema JSON `FILE`, e.g. from kubectl get --raw /openapi/v2 (default: embedded Kubernetes v1.38.0)")
+	output := flag.String("o", "json", "output `FORMAT`: json, or html for a self-contained report")
 	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, "Usage: %s [--schema FILE] <before.yaml> <after.yaml>\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "Usage: %s [-o json|html] [--schema FILE] <before> <after>\n\n<before> and <after> are manifest files, or directories of them,\ne.g. before.yaml after.yaml\n\n", os.Args[0])
 		flag.PrintDefaults()
 	}
 	flag.Parse()
 	if flag.NArg() != 2 {
 		flag.Usage()
+		os.Exit(1)
+	}
+	if *output != "json" && *output != "html" {
+		fmt.Fprintf(os.Stderr, "Error: unknown output format %q (want json or html)\n", *output)
 		os.Exit(1)
 	}
 
@@ -31,30 +37,29 @@ func main() {
 		os.Exit(1)
 	}
 
-	beforeFile, err := os.Open(beforePath)
+	beforeObjects, beforeWarnings, err := k8s.Load(beforePath)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error opening %s: %v\n", beforePath, err)
-		os.Exit(1)
-	}
-	defer beforeFile.Close() // nolint:errcheck
-
-	afterFile, err := os.Open(afterPath)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error opening %s: %v\n", afterPath, err)
-		os.Exit(1)
-	}
-	defer afterFile.Close() // nolint:errcheck
-
-	beforeObjects, err := k8s.ParseYAMLStream(beforeFile)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error parsing %s: %v\n", beforePath, err)
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}
 
-	afterObjects, err := k8s.ParseYAMLStream(afterFile)
+	afterObjects, afterWarnings, err := k8s.Load(afterPath)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error parsing %s: %v\n", afterPath, err)
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
+	}
+
+	if *output == "html" {
+		if err := report.Write(os.Stdout, report.Input{
+			BeforeName: beforePath,
+			AfterName:  afterPath,
+			Resources:  diff.Plan(beforeObjects, afterObjects, tc),
+			Warnings:   append(beforeWarnings, afterWarnings...),
+		}); err != nil {
+			fmt.Fprintf(os.Stderr, "Error writing report: %v\n", err)
+			os.Exit(1)
+		}
+		return
 	}
 
 	result, err := diff.GenerateTerraformStyle(beforeObjects, afterObjects, tc)

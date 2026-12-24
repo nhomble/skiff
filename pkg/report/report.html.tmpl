@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src '{{.CSSHash}}'; script-src '{{.ThemeJSHash}}' '{{.JSHash}}'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>skiff plan: {{.BeforeName}} → {{.AfterName}}</title>
+<style>{{.CSS}}</style>
+<script>{{.ThemeJS}}</script>
+</head>
+<body>
+<header>
+  {{- if or .Add .Change .Destroy}}
+  <h1>Plan</h1>
+  <ul id="summary">
+    <li class="create"><span class="symbol" aria-hidden="true">+</span>{{.Add}} to add</li>
+    <li class="update"><span class="symbol" aria-hidden="true">~</span><span id="change-count" data-base="{{.Change}}" data-server="{{.ServerOnly}}">{{.Change}}</span> to change</li>
+    <li class="delete"><span class="symbol" aria-hidden="true">−</span>{{.Destroy}} to destroy</li>
+  </ul>
+  {{- else}}
+  <h1>No changes</h1>
+  {{- end}}
+  <fieldset id="theme" aria-label="Theme" hidden>
+    <label><input type="radio" name="theme" value="auto" autocomplete="off">Auto</label>
+    <label><input type="radio" name="theme" value="light" autocomplete="off">Light</label>
+    <label><input type="radio" name="theme" value="dark" autocomplete="off">Dark</label>
+  </fieldset>
+  <p class="inputs"><code>{{.BeforeName}}</code> <span aria-label="to">→</span> <code>{{.AfterName}}</code></p>
+  {{- if .ServerOnly}}
+  <p class="note">{{.ServerOnly}} more {{if eq .ServerOnly 1}}resource differs{{else}}resources differ{{end}} only in server-written fields.</p>
+  {{- end}}
+</header>
+{{- if .Warnings}}
+<ul class="warnings">
+  {{- range .Warnings}}
+  <li>{{.}}</li>
+  {{- end}}
+</ul>
+{{- end}}
+{{- if .Rows}}
+<div class="layout">
+<button type="button" id="toggle" aria-expanded="false" aria-controls="filters" hidden>Filters</button>
+<form id="filters" aria-label="Filters" hidden>
+  <label class="search">Resource name
+    <input id="name" type="search" autocomplete="off" spellcheck="false">
+  </label>
+  <label class="search">Field path or value
+    <input id="field" type="search" autocomplete="off" spellcheck="false" placeholder="image">
+  </label>
+  <fieldset>
+    <legend>Action</legend>
+    <label class="option create"><input type="checkbox" name="action" value="create" autocomplete="off"> <span class="label"><span class="symbol" aria-hidden="true">+</span> Add</span> <span class="n"></span></label>
+    <label class="option update"><input type="checkbox" name="action" value="update" autocomplete="off"> <span class="label"><span class="symbol" aria-hidden="true">~</span> Change</span> <span class="n"></span></label>
+    <label class="option delete"><input type="checkbox" name="action" value="delete" autocomplete="off"> <span class="label"><span class="symbol" aria-hidden="true">−</span> Destroy</span> <span class="n"></span></label>
+  </fieldset>
+  <fieldset>
+    <legend>Kind</legend>
+    {{- range .Kinds}}
+    <label class="option"><input type="checkbox" name="kind" value="{{.}}" autocomplete="off"> <span class="label">{{.}}</span> <span class="n"></span></label>
+    {{- end}}
+  </fieldset>
+  <fieldset>
+    <legend>Namespace</legend>
+    {{- range .Namespaces}}
+    <label class="option"><input type="checkbox" name="namespace" value="{{.}}" autocomplete="off"> <span class="label">{{if .}}{{.}}{{else}}<i>not set</i>{{end}}</span> <span class="n"></span></label>
+    {{- end}}
+  </fieldset>
+  {{- if .ServerFields}}
+  <fieldset>
+    <legend>Display</legend>
+    <label class="option"><input id="server" type="checkbox" autocomplete="off"> <span class="label">Show server-written fields</span> <span class="n">{{.ServerFields}}</span></label>
+  </fieldset>
+  {{- end}}
+</form>
+<div class="results">
+<div id="bar" hidden>
+  <output id="count"></output>
+  <button type="button" id="clear" hidden>Clear filters</button>
+  <button type="button" id="expand">Expand all</button>
+  <button type="button" id="collapse">Collapse all</button>
+</div>
+<main>
+  {{- range .Rows}}
+  <details class="resource {{.Action}}{{if .ServerOnly}} server{{end}}" data-action="{{.Action}}" data-kind="{{.Kind}}" data-namespace="{{.Namespace}}" data-name="{{.Name}}">
+    <summary>
+      <span class="action"><span class="symbol" aria-hidden="true">{{.Symbol}}</span> {{.Action}}</span>
+      <span class="kind">{{.Kind}}</span>
+      <span class="id"><span class="namespace">{{if .Namespace}}{{.Namespace}}{{else}}<i>not set</i>{{end}} /</span> <b>{{.Name}}</b></span>
+      <span class="api">{{.APIVersion}}</span>
+      <span class="fields">{{.Shown}} {{if eq .Shown 1}}field{{else}}fields{{end}}</span>
+    </summary>
+    {{- if .Warning}}
+    <p class="warning">{{.Warning}}</p>
+    {{- end}}
+    {{- range .Rows}}
+    <div class="field {{.Op}}{{if .Server}} server{{end}}">
+      <div class="path"><code>{{.Path}}</code>{{if eq .Op "reorder"}} <span class="tag">order changed</span>{{end}}{{if .Server}} <span class="tag">server-written</span>{{end}}</div>
+      <div class="value{{if .Masked}} masked{{end}}">
+        {{- if .Lines -}}
+        <div class="lines">{{range .Lines}}<div class="{{.Op}}"><span class="sign">{{.Sign}}</span><span class="text">{{.Text}}</span></div>{{end}}</div>
+        {{- else -}}
+        {{if .HasFrom}}<pre class="from">{{"\n"}}{{.From}}</pre>{{end}}
+        {{- if and .HasFrom .HasTo}}<span class="arrow" aria-label="changed to">→</span>{{end}}
+        {{- if .HasTo}}<pre class="to">{{"\n"}}{{.To}}</pre>{{end}}
+        {{- end -}}
+      </div>
+    </div>
+    {{- end}}
+  </details>
+  {{- end}}
+  <p id="empty" hidden>No resources match these filters.</p>
+</main>
+</div>
+</div>
+<script>{{.JS}}</script>
+{{- end}}
+</body>
+</html>

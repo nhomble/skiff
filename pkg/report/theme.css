@@ -1,0 +1,43 @@
+/*
+ * Colors and type. Palette "Harbour": deep teal, teal, yellow and coral, from
+ * https://www.shecodes.io/palettes/42, with tints and shades for contrast.
+ * Each color is light-dark(day, night). Change the look here; layout is in
+ * report.css.
+ */
+@font-face { font-family: "B612"; font-weight: 400; src: url("fonts/b612-regular.woff2") format("woff2"); }
+@font-face { font-family: "B612"; font-weight: 700; src: url("fonts/b612-bold.woff2") format("woff2"); }
+
+:root {
+  color-scheme: light dark;
+
+  --land: #054143;
+  --shallows: light-dark(#d3efee, #0b3437);
+  --sheet: light-dark(#ffffff, #081c1e);
+  --tint: light-dark(#edf9f8, #092628);
+
+  --ink: light-dark(#0a2f31, #d8e8e6);
+  --faint: light-dark(#546c6d, #95a7a6);
+  --rule: light-dark(#c9d1d2, #36494a);
+  --accent: light-dark(#085f63, #49beb7);
+
+  --add: light-dark(#0e765c, #49beb7);
+  --add-bg: light-dark(#ddede9, #153c3d);
+  --change: light-dark(#846204, #facf5a);
+  --change-bg: light-dark(#fef8e8, #38402a);
+  --remove: light-dark(#d20000, #ff6363);
+  --remove-bg: light-dark(#ffe8e8, #39282a);
+
+  --sans: "B612", Verdana, sans-serif;
+  --mono: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* The header is dark in both modes, so it needs its own text colors. */
+header {
+  --ink: #ffffff;
+  --accent: #facf5a;
+  --add: light-dark(#16be94, #49beb7);
+  --change: #facf5a;
+  --remove: #ff7e7e;
+}

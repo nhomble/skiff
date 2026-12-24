@@ -1,0 +1,133 @@
+{
+  "resource_changes": {
+    "example.com/v1/Widget/shop/added": {
+      "type": "Widget",
+      "apiVersion": "example.com/v1",
+      "namespace": "shop",
+      "name": "added",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "apiVersion": "example.com/v1",
+          "kind": "Widget",
+          "metadata": {
+            "name": "added",
+            "namespace": "shop"
+          },
+          "spec": {
+            "size": 1
+          }
+        }
+      }
+    },
+    "example.com/v1/Widget/shop/changed": {
+      "type": "Widget",
+      "apiVersion": "example.com/v1",
+      "namespace": "shop",
+      "name": "changed",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "apiVersion": "example.com/v1",
+          "kind": "Widget",
+          "metadata": {
+            "name": "changed",
+            "namespace": "shop"
+          },
+          "spec": {
+            "parts": [
+              {
+                "color": "red",
+                "name": "door"
+              },
+              {
+                "color": "black",
+                "name": "wheel"
+              }
+            ],
+            "settings": {
+              "mode": "slow"
+            },
+            "size": 1
+          }
+        },
+        "after": {
+          "apiVersion": "example.com/v1",
+          "kind": "Widget",
+          "metadata": {
+            "name": "changed",
+            "namespace": "shop"
+          },
+          "spec": {
+            "parts": [
+              {
+                "color": "blue",
+                "name": "window"
+              },
+              {
+                "color": "green",
+                "name": "door"
+              },
+              {
+                "color": "black",
+                "name": "wheel"
+              }
+            ],
+            "settings": {
+              "mode": "fast"
+            },
+            "size": 2
+          }
+        },
+        "changes": {
+          "spec.parts[name=\"door\"].color": {
+            "from": "red",
+            "to": "green"
+          },
+          "spec.parts[name=\"window\"].color": {
+            "from": null,
+            "to": "blue"
+          },
+          "spec.parts[name=\"window\"].name": {
+            "from": null,
+            "to": "window"
+          },
+          "spec.settings.mode": {
+            "from": "slow",
+            "to": "fast"
+          },
+          "spec.size": {
+            "from": 1,
+            "to": 2
+          }
+        }
+      }
+    },
+    "example.com/v1/Widget/shop/removed": {
+      "type": "Widget",
+      "apiVersion": "example.com/v1",
+      "namespace": "shop",
+      "name": "removed",
+      "change": {
+        "actions": [
+          "delete"
+        ],
+        "before": {
+          "apiVersion": "example.com/v1",
+          "kind": "Widget",
+          "metadata": {
+            "name": "removed",
+            "namespace": "shop"
+          },
+          "spec": {
+            "size": 1
+          }
+        }
+      }
+    }
+  }
+}

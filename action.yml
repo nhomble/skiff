@@ -1,0 +1,68 @@
+name: skiff plan
+description: Compare Kubernetes manifests and upload the changes as a single-file HTML report
+branding:
+  icon: anchor
+  color: green
+
+inputs:
+  before:
+    description: Manifest file, or directory of manifests, to compare from
+    required: true
+  after:
+    description: Manifest file, or directory of manifests, to compare to
+    required: true
+  schema:
+    description: OpenAPI v2 schema JSON file, for example to include CRDs. The default is the embedded Kubernetes schema.
+    default: ""
+  report:
+    description: Where to write the report. The file name is also the artifact name, so it must be unique in a workflow run.
+    default: plan.html
+
+outputs:
+  report:
+    description: Path of the HTML report
+    value: ${{ inputs.report }}
+  artifact-url:
+    description: Link to the uploaded report. Readers must be signed in to GitHub.
+    value: ${{ steps.upload.outputs.artifact-url }}
+
+runs:
+  using: composite
+  steps:
+    # Built from this action's own checkout, so skiff always matches the pinned
+    # ref. Uses the runner's Go without changing the version later steps see.
+    - name: Build skiff
+      shell: bash
+      env:
+        SOURCE: ${{ github.action_path }}
+        GOTOOLCHAIN: auto
+        GOFLAGS: ""
+        GOWORK: "off"
+        CGO_ENABLED: "0"
+        GOOS: ""
+        GOARCH: ""
+      run: |
+        if ! command -v go > /dev/null; then
+          echo "::error::skiff needs Go on the runner. Add actions/setup-go before this step."
+          exit 1
+        fi
+        go build -C "$SOURCE" -o "$RUNNER_TEMP/skiff-action/" ./cmd/skiff
+
+    - name: Write report
+      shell: bash
+      env:
+        BEFORE: ${{ inputs.before }}
+        AFTER: ${{ inputs.after }}
+        SCHEMA: ${{ inputs.schema }}
+        REPORT: ${{ inputs.report }}
+      run: |
+        mkdir -p "$(dirname "$REPORT")"
+        "$RUNNER_TEMP/skiff-action/skiff" -o html -schema "$SCHEMA" -- "$BEFORE" "$AFTER" > "$REPORT"
+
+    - name: Upload report
+      id: upload
+      uses: actions/upload-artifact@v7
+      with:
+        path: ${{ inputs.report }}
+        archive: false # a single HTML file, not a zip
+        if-no-files-found: error

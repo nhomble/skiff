@@ -1,0 +1,15 @@
+# Lists in custom resources have no known key, so a change shows the whole list.
+apiVersion: example.com/v1
+kind: Widget
+metadata: {name: changed, namespace: shop}
+spec:
+  size: 1
+  settings: {mode: slow}
+  parts:
+  - {name: door, color: red}
+  - {name: wheel, color: black}
+---
+apiVersion: example.com/v1
+kind: Widget
+metadata: {name: removed, namespace: shop}
+spec: {size: 1}

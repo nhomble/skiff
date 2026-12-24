@@ -1,0 +1,66 @@
+name: GitHub Action
+
+# Runs skiff's own action on the example manifests, when something that can
+# change the result has changed.
+on:
+  push:
+    branches: [ main ]
+    paths: &paths
+      - action.yml
+      - .github/workflows/action.yml
+      - examples/**
+      - cmd/**
+      - pkg/**
+      - go.mod
+      - go.sum
+  pull_request:
+    branches: [ main ]
+    paths: *paths
+
+permissions:
+  contents: read
+  pull-requests: write # for the comment
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Run the action
+        id: skiff
+        uses: ./
+        with:
+          before: examples/html-report/before.yaml
+          after: examples/html-report/after.yaml
+          report: skiff-report.html
+
+      - name: Check the report
+        env:
+          REPORT: ${{ steps.skiff.outputs.report }}
+          URL: ${{ steps.skiff.outputs.artifact-url }}
+        run: |
+          for text in '2 to add' 'data-base="4"' '1 to destroy'; do
+            grep -qF "$text" "$REPORT" || { echo "::error::Not in the report: $text"; exit 1; }
+          done
+          [ -n "$URL" ] || { echo "::error::The action returned no artifact URL"; exit 1; }
+          echo "[Open the sample report]($URL)" >> "$GITHUB_STEP_SUMMARY"
+
+      # Forks and Dependabot get a read-only token, so they only have the
+      # link in the run summary.
+      - name: Comment on the pull request
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.actor != 'dependabot[bot]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+          REPORT: ${{ steps.skiff.outputs.report }}
+          URL: ${{ steps.skiff.outputs.artifact-url }}
+        run: |
+          add=$(grep -oE '[0-9]+ to add' "$REPORT")
+          change=$(grep -oE 'data-base="[0-9]+"' "$REPORT" | tr -dc 0-9)
+          destroy=$(grep -oE '[0-9]+ to destroy' "$REPORT")
+          gh pr comment "$PR" --edit-last --create-if-none \
+            --body "**skiff plan** (example manifests): $add, $change to change, $destroy · [Open report]($URL)"
