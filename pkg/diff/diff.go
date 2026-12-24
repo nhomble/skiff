@@ -192,13 +192,19 @@ func flattenValue(changes map[string]FieldChange, path string, from, to interfac
 			indexPath := path + "[" + fmt.Sprintf("%d", i) + "]"
 			flattenValue(changes, indexPath, nil, value)
 		}
-	} else {
+	} else if from == nil {
 		// Scalar value
 		changes[path] = FieldChange{From: from, To: to}
 	}
 
 	// Also handle the case where from is not nil (deletions)
-	if isMapType(from) {
+	if m, ok := from.(map[string]interface{}); ok && len(m) == 0 {
+		// Empty map has no leaves; record the deletion itself
+		changes[path] = FieldChange{From: from, To: to}
+	} else if s, ok := from.([]interface{}); ok && len(s) == 0 {
+		// Empty slice has no elements; record the deletion itself
+		changes[path] = FieldChange{From: from, To: to}
+	} else if isMapType(from) {
 		fromMap := from.(map[string]interface{})
 		for key, value := range fromMap {
 			nestedPath := path + "." + key
