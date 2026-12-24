@@ -1,9 +1,9 @@
 {
   "resource_changes": {
-    "v1/Pod/default/other-field": {
+    "v1/Pod//other-field": {
       "type": "Pod",
       "apiVersion": "v1",
-      "namespace": "default",
+      "namespace": "",
       "name": "other-field",
       "change": {
         "actions": [
@@ -67,10 +67,10 @@
         }
       }
     },
-    "v1/Pod/default/repeat-changed": {
+    "v1/Pod//repeat-changed": {
       "type": "Pod",
       "apiVersion": "v1",
-      "namespace": "default",
+      "namespace": "",
       "name": "repeat-changed",
       "change": {
         "actions": [
@@ -152,10 +152,10 @@
         }
       }
     },
-    "v1/Pod/default/repeat-removed": {
+    "v1/Pod//repeat-removed": {
       "type": "Pod",
       "apiVersion": "v1",
-      "namespace": "default",
+      "namespace": "",
       "name": "repeat-removed",
       "change": {
         "actions": [

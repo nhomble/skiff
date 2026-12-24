@@ -2,6 +2,7 @@ package diff
 
 import (
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 
@@ -202,6 +203,36 @@ func TestGenerateTerraformStyle(t *testing.T) {
 			}
 			if !reflect.DeepEqual(rc.Change.Changes, tt.want) {
 				t.Errorf("changes mismatch\n got: %#v\nwant: %#v", rc.Change.Changes, tt.want)
+			}
+		})
+	}
+}
+
+func TestNamespace(t *testing.T) {
+	const omitted = "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: c}\ndata: {k: a}\n"
+	const explicit = "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: c, namespace: default}\ndata: {k: b}\n"
+	tests := []struct {
+		name          string
+		before, after string
+		wantKey       string
+	}{
+		{"never set", omitted, "", "v1/ConfigMap//c"},
+		{"set", "", explicit, "v1/ConfigMap/default/c"},
+		{"omitted matches default", omitted, explicit, "v1/ConfigMap/default/c"},
+		{"default matches omitted", explicit, omitted, "v1/ConfigMap/default/c"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			res, err := GenerateTerraformStyle(parse(t, tt.before), parse(t, tt.after), testTC(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			change, ok := res.ResourceChanges[tt.wantKey]
+			if !ok || len(res.ResourceChanges) != 1 {
+				t.Fatalf("want only %s, got %v", tt.wantKey, res.ResourceChanges)
+			}
+			if want := strings.Split(tt.wantKey, "/")[2]; change.Namespace != want {
+				t.Errorf("namespace = %q, want %q", change.Namespace, want)
 			}
 		})
 	}

@@ -1,9 +1,9 @@
 {
   "resource_changes": {
-    "v1/ConfigMap/default/no-namespace-config": {
+    "v1/ConfigMap//no-namespace-config": {
       "type": "ConfigMap",
       "apiVersion": "v1",
-      "namespace": "default",
+      "namespace": "",
       "name": "no-namespace-config",
       "change": {
         "actions": [
