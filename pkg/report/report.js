@@ -31,7 +31,6 @@
   }));
 
   const filters = $("filters");
-  const marks = $("strip").children; // one per resource, same order
   const server = $("server");
   const changeCount = $("change-count");
 
@@ -48,7 +47,7 @@
 
     let shown = 0;
     let total = 0;
-    for (const [i, r] of resources.entries()) {
+    for (const r of resources) {
       if (r.server && !showServer) continue;
       total++;
       const hits = r.fields.map((f) => field === "" || f.text.includes(field));
@@ -72,7 +71,6 @@
         if (r.count.textContent !== label) r.count.textContent = label;
       }
       setHidden(r.el, !match);
-      marks[i].classList.toggle("off", !match);
       if (match) shown++;
     }
 

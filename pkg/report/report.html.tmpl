@@ -13,10 +13,7 @@
 <body>
 <header>
   {{- if or .Add .Change .Destroy}}
-  <h1 id="summary">Plan:
-    <span class="create"><b>{{.Add}}</b> to add</span>,
-    <span class="update"><b id="change-count" data-base="{{.Change}}" data-server="{{.ServerOnly}}">{{.Change}}</b> to change</span>,
-    <span class="delete"><b>{{.Destroy}}</b> to destroy</span></h1>
+  <h1 id="summary">Plan: <span>{{.Add}} to add, <span id="change-count" data-base="{{.Change}}" data-server="{{.ServerOnly}}">{{.Change}}</span> to change, {{.Destroy}} to destroy.</span></h1>
   {{- else}}
   <h1 id="summary">No changes</h1>
   {{- end}}
@@ -30,9 +27,6 @@
   <p class="note">{{.ServerOnly}} more {{if eq .ServerOnly 1}}resource differs{{else}}resources differ{{end}} only in server-written fields.</p>
   {{- end}}
 </header>
-{{- if .Rows}}
-<div id="strip" aria-hidden="true">{{range .Rows}}<span class="{{.Action}}{{if .ServerOnly}} server{{end}}"></span>{{end}}</div>
-{{- end}}
 {{- if .Warnings}}
 <ul class="warnings">
   {{- range .Warnings}}

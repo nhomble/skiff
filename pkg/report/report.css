@@ -18,12 +18,13 @@ code, pre, .lines { font-family: var(--mono); font-size: 12px; }
 header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px 24px;
-  padding: 26px 28px 22px;
+  gap: 4px 24px;
+  padding: 18px 28px;
+  border-bottom: 1.5px solid var(--ink);
   background: var(--land);
 }
-h1 { margin: 0; font-size: clamp(24px, 3.4vw, 42px); font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; }
-h1 b { padding: 0 0.22em; background: var(--op); color: var(--land); }
+h1 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.4; }
+h1 > span { font-weight: 400; }
 .inputs, .note { grid-column: 1 / -1; margin: 0; overflow-wrap: anywhere; }
 #theme { display: flex; align-self: start; margin: 0; padding: 0; border: 1.5px solid var(--ink); }
 #theme label { position: relative; padding: 4px 10px; cursor: pointer; }
@@ -31,12 +32,6 @@ h1 b { padding: 0 0.22em; background: var(--op); color: var(--land); }
 #theme input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 #theme label:has(:checked) { background: var(--ink); color: var(--land); }
 #theme label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-/* One mark per resource, in list order, like the graduated edge of a chart */
-#strip { display: flex; height: 16px; border-block: 1.5px solid var(--ink); background: var(--sheet); }
-#strip span { flex: 1; background: var(--op); }
-#strip:not(:has(:nth-child(200))) span + span { border-left: 1.5px solid var(--sheet); }
-#strip .off { opacity: 0.16; }
 
 .warnings, .warning { color: var(--accent); overflow-wrap: anywhere; }
 .warnings { margin: 0; padding: 12px 28px 12px 44px; border-bottom: 1.5px solid var(--ink); }
@@ -135,8 +130,6 @@ summary:hover { background: var(--tint); }
 summary:focus-visible { outline-offset: -2px; }
 .action { display: flex; align-items: center; align-self: stretch; padding-left: 12px; color: var(--op); }
 [open] > summary { background: var(--shallows); }
-[open] > summary .action { background: var(--op); color: var(--sheet); }
-[open] > summary .symbol { color: inherit; }
 .kind, .id { overflow-wrap: anywhere; }
 .id { font-size: 14px; }
 .namespace, .api, .fields { color: var(--faint); }
