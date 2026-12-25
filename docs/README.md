@@ -9,6 +9,7 @@ Each page has one `type` in its frontmatter, from [Diátaxis](https://diataxis.f
 ## How-to
 
 - [Add a report to CI](ci-report.md)
+- [Compare two commits](git.md)
 - [Compare a Helm chart](helm.md)
 - [Block risky changes](policies.md)
 - [Compare custom resources item by item](custom-resources.md)
