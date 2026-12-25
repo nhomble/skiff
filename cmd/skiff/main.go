@@ -5,20 +5,41 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"runtime"
+	"runtime/debug"
 
 	"skiff/pkg/diff"
 	"skiff/pkg/k8s"
 	"skiff/pkg/report"
 )
 
+// schemaVersion is the Kubernetes version of the embedded schema. Keep it in
+// step with K8S_VERSION in the Makefile.
+const schemaVersion = "v1.38.0"
+
+// version describes this build. Go records the version from the git tag or
+// commit; it is "(devel)" when built without git metadata.
+func version() string {
+	v := "(devel)"
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
+		v = info.Main.Version
+	}
+	return fmt.Sprintf("skiff %s (Kubernetes schema %s, %s, %s/%s)", v, schemaVersion, runtime.Version(), runtime.GOOS, runtime.GOARCH)
+}
+
 func main() {
-	schemaPath := flag.String("schema", "", "OpenAPI v2 schema JSON `FILE`, e.g. from kubectl get --raw /openapi/v2 (default: embedded Kubernetes v1.38.0)")
+	schemaPath := flag.String("schema", "", "OpenAPI v2 schema JSON `FILE`, e.g. from kubectl get --raw /openapi/v2 (default: embedded Kubernetes "+schemaVersion+")")
 	output := flag.String("o", "json", "output `FORMAT`: json, or html for a self-contained report")
+	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Usage = func() {
 		fmt.Fprintf(os.Stderr, "Usage: %s [-o json|html] [--schema FILE] <before> <after>\n\n<before> and <after> are manifest files, or directories of them,\ne.g. before.yaml after.yaml\n\n", os.Args[0])
 		flag.PrintDefaults()
 	}
 	flag.Parse()
+	if *showVersion {
+		fmt.Println(version())
+		return
+	}
 	if flag.NArg() != 2 {
 		flag.Usage()
 		os.Exit(1)
