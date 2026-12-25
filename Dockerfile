@@ -2,6 +2,9 @@ FROM golang:1.27-alpine AS builder
 
 WORKDIR /app
 
+# Go reads the version for skiff --version from git.
+RUN apk add --no-cache git
+
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
