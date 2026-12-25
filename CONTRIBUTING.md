@@ -5,6 +5,13 @@
 - `make examples`: run every `examples/*/run.sh`. Needs `conftest`, `helm` and `jq`.
 - `make report`: write a sample report to `skiff-report.html`
 
+## Scope
+
+skiff takes two inputs and compares them. Fetching and rendering manifests is up
+to the caller, which keeps the command line small and stable. For a new source,
+such as a Git host or a renderer, add a how-to page to [`docs`](docs/README.md)
+instead of a flag.
+
 ## Golden tests
 
 Each folder in `test/golden` holds `before.yaml`, `after.yaml` and the exact JSON
