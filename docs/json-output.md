@@ -37,3 +37,13 @@ type: reference
   they are compared together and the value is a list of them.
 - `namespace`: empty when the manifest has none, for example for a `ClusterRole`.
   The key is then `apiVersion/kind//name`.
+
+## Warnings
+
+If a side defines the same object more than once, skiff uses the last one and
+prints a warning to stderr. The exit code is still 0. To fail on warnings:
+
+```sh
+skiff before/ after/ > plan.json 2> warnings.txt || { cat warnings.txt >&2; exit 1; }
+if [ -s warnings.txt ]; then cat warnings.txt >&2; exit 1; fi
+```
