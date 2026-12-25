@@ -38,8 +38,6 @@ type: reference
 - `namespace`: empty when the manifest has none, for example for a `ClusterRole`.
   The key is then `apiVersion/kind//name`.
 
-## Warnings
-
 If a side defines the same object more than once, skiff uses the last one and
 prints a warning to stderr. The exit code is still 0. To fail on warnings:
 
