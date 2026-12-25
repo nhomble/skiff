@@ -34,5 +34,5 @@ Git passes only the files that changed. If none did, skiff does not run and the
 output is empty. New files are left out until you `git add` them.
 
 skiff stops at YAML that is not a Kubernetes object. Leave such files out with
-`-- apps/ ':!*values.yaml'`, but then their changes are not shown. If the files
-are templates or overlays, [render both commits](render.md) instead.
+`-- apps/ ':!*values.yaml'`, but then their changes are not shown. For a chart,
+see [Compare a Helm chart](helm.md).

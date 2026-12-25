@@ -10,7 +10,6 @@ Each page has one `type` in its frontmatter, from [Diátaxis](https://diataxis.f
 
 - [Add a report to CI](ci-report.md)
 - [Compare two commits](git.md)
-- [Compare rendered manifests](render.md), from Kustomize or your own tool
 - [Compare a Helm chart](helm.md)
 - [Block risky changes](policies.md)
 - [Compare custom resources item by item](custom-resources.md)
