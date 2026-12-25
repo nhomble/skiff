@@ -83,6 +83,10 @@ func main() {
 		return
 	}
 
+	for _, warning := range append(beforeWarnings, afterWarnings...) {
+		fmt.Fprintf(os.Stderr, "Warning: %s\n", warning)
+	}
+
 	result, err := diff.Compare(beforeObjects, afterObjects, tc)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error generating diff: %v\n", err)
