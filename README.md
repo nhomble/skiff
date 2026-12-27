@@ -12,6 +12,7 @@ Both sides can be a file or a directory.
 ## Install
 
 - **Homebrew (macOS):** `brew install nhomble/tap/skiff`
+- **Scoop (Windows):** `scoop bucket add nhomble https://github.com/nhomble/scoop-bucket`, then `scoop install nhomble/skiff`
 - **Binaries:** [releases](https://github.com/nhomble/skiff/releases)
 - **Docker:** `docker run --rm -v "$(pwd):/app" -w /app hombro/skiff before.yaml after.yaml`
 
